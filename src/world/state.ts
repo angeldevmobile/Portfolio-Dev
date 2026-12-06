@@ -39,6 +39,10 @@ interface WorldState {
 	openTerminal: string | null;
 	setOpenTerminal: (zoneId: string | null) => void;
 
+	/** Trails walked at least once, with where along them (m) the explorer first stepped on */
+	explored: Record<string, number>;
+	explore: (trailId: string, s: number) => void;
+
 	/** Map view: the camera rises over the whole range, controls pause */
 	overview: boolean;
 	setOverview: (overview: boolean) => void;
@@ -75,6 +79,9 @@ export const useWorld = create<WorldState>((set) => ({
 			openTerminal: zoneId,
 			visited: zoneId && !s.visited[zoneId] ? { ...s.visited, [zoneId]: true } : s.visited,
 		})),
+
+	explored: {},
+	explore: (trailId, at) => set((s) => (trailId in s.explored ? s : { explored: { ...s.explored, [trailId]: at } })),
 
 	overview: false,
 	// Opening the map closes any terminal: the camera goes straight up from its shot

@@ -40,6 +40,8 @@ export interface TimeColors {
 	grassTip: string;
 	pathStone: string;
 	pathGap: string;
+	trailStone: string;
+	trailGap: string;
 	celestial: string;
 }
 
@@ -63,6 +65,9 @@ export const NIGHT: TimeColors = {
 	grassTip: PALETTE.grassTip,
 	pathStone: PALETTE.pathStone,
 	pathGap: PALETTE.pathGap,
+	/* Trails: loose gravel, darker and greyer than the paved path */
+	trailStone: "#3a4560",
+	trailGap: "#121726",
 	celestial: PALETTE.moon,
 };
 
@@ -86,6 +91,8 @@ export const DAY: TimeColors = {
 	grassTip: "#9ccf6a",
 	pathStone: "#b9b1a2",
 	pathGap: "#6a6458",
+	trailStone: "#9a9180",
+	trailGap: "#5b5446",
 	celestial: "#fff6dc",
 };
 

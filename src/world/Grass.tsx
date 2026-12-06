@@ -7,11 +7,15 @@ import { PATH_END_Z, PATH_START_Z } from "./zones";
 import { mulberry32, pathX, smoothstep } from "./lib/terrain";
 import { surfaceHeightFn } from "./lib/surface";
 import { PATH_HALF_WIDTH } from "./Path";
+import { TRAILS, TRAIL_HALF_WIDTH, onTrail } from "./lib/trails";
 import { PALETTE, blendColor } from "./palette";
 import { dayBlend } from "./state";
 
 /** How far from the path centre grass may grow */
 const SPREAD = 34;
+/** Share of the blades that grow along the side trails, and how far from them */
+const TRAIL_SHARE = 0.22;
+const TRAIL_SPREAD = 12;
 
 const vertexShader = /* glsl */ `
 	#include <common>
@@ -124,18 +128,48 @@ const Grass: React.FC<GrassProps> = ({ segments, count, player, blocked }) => {
 		const p = new THREE.Vector3();
 		const s = new THREE.Vector3();
 
+		// Most blades line the main valley; the rest follow the side trails
+		const trailShare = Math.floor(count * TRAIL_SHARE);
+		const totalLength = TRAILS.reduce((sum, t) => sum + t.length, 0);
+
 		let placed = 0;
 		for (let tries = 0; placed < count && tries < count * 12; tries++) {
-			const z = PATH_END_Z + 2 + rng() * (PATH_START_Z - PATH_END_Z + 6);
-			const offset = (rng() * 2 - 1) * SPREAD;
-			const side = Math.abs(offset);
-			if (side < PATH_HALF_WIDTH + 0.35) continue;
-			const x = pathX(z) + offset;
+			let x: number;
+			let z: number;
+			let density: number;
+			if (placed < count - trailShare) {
+				z = PATH_END_Z + 2 + rng() * (PATH_START_Z - PATH_END_Z + 6);
+				const offset = (rng() * 2 - 1) * SPREAD;
+				const side = Math.abs(offset);
+				if (side < PATH_HALF_WIDTH + 0.35) continue;
+				x = pathX(z) + offset;
+				if (onTrail(x, z, 0.3)) continue;
 
-			// Clumps from noise, thinning out towards the slopes
-			const density =
-				smoothstep(-0.3, 0.3, patches(x * 0.05, z * 0.05)) * (1 - smoothstep(14, SPREAD, side)) +
-				(1 - smoothstep(PATH_HALF_WIDTH + 0.4, PATH_HALF_WIDTH + 2.2, side)) * 0.6; // fringe along the path
+				// Clumps from noise, thinning out towards the slopes
+				density =
+					smoothstep(-0.3, 0.3, patches(x * 0.05, z * 0.05)) * (1 - smoothstep(14, SPREAD, side)) +
+					(1 - smoothstep(PATH_HALF_WIDTH + 0.4, PATH_HALF_WIDTH + 2.2, side)) * 0.6; // fringe along the path
+			} else {
+				// A point along the whole network, chosen by length so long trails get more
+				let along = rng() * totalLength;
+				const trail = TRAILS.find((t) => (along -= t.length) < 0) ?? TRAILS[TRAILS.length - 1];
+				const pts = trail.points;
+				const i = 1 + Math.floor(rng() * (pts.length - 2));
+				const tx = pts[i + 1].x - pts[i - 1].x;
+				const tz = pts[i + 1].z - pts[i - 1].z;
+				const len = Math.hypot(tx, tz) || 1;
+				const offset = (rng() * 2 - 1) * TRAIL_SPREAD;
+				const side = Math.abs(offset);
+				if (side < TRAIL_HALF_WIDTH + 0.3) continue;
+				x = pts[i].x + (-tz / len) * offset;
+				z = pts[i].z + (tx / len) * offset;
+				// Not over the main path where a trail leaves it
+				if (Math.abs(x - pathX(z)) < PATH_HALF_WIDTH + 0.35 && z < PATH_START_Z && z > PATH_END_Z) continue;
+				if (onTrail(x, z, 0.3)) continue;
+				density =
+					smoothstep(-0.3, 0.3, patches(x * 0.05, z * 0.05)) * (1 - smoothstep(4, TRAIL_SPREAD, side)) +
+					(1 - smoothstep(TRAIL_HALF_WIDTH + 0.3, TRAIL_HALF_WIDTH + 1.6, side)) * 0.6;
+			}
 			if (rng() > density) continue;
 
 			if (blocked(x, z)) continue;

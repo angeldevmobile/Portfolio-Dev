@@ -217,7 +217,67 @@ const Signpost: React.FC = () => {
 	);
 };
 
-const KIND = { welcome: Welcome, ticker: Ticker, signpost: Signpost };
+/* ---------- Junction: where a trail leaves the main path ---------- */
+
+const Junction: React.FC<{ sign: Sign }> = ({ sign }) => {
+	const { lang, ui } = useLang();
+	const lines = sign.lines ?? [];
+
+	const texture = useCanvasTexture(
+		640,
+		360,
+		(ctx) => {
+			ctx.clearRect(0, 0, 640, 360);
+			ctx.fillStyle = "rgba(8, 20, 36, 0.72)";
+			ctx.fillRect(0, 0, 640, 360);
+			ctx.strokeStyle = "rgba(34, 211, 238, 0.7)";
+			ctx.lineWidth = 5;
+			ctx.strokeRect(8, 8, 624, 344);
+			ctx.textBaseline = "middle";
+			const rowH = 360 / lines.length;
+			lines.forEach((line, i) => {
+				const y = rowH * (i + 0.5);
+				if (i > 0) {
+					ctx.fillStyle = "rgba(34, 211, 238, 0.25)";
+					ctx.fillRect(30, rowH * i, 580, 2);
+				}
+				const main = line.label !== "orion";
+				ctx.fillStyle = main ? PALETTE.accent : "#94a3b8";
+				ctx.font = `800 76px ${FONT}`;
+				ctx.textAlign = "center";
+				ctx.fillText(line.arrow, 74, y);
+				ctx.textAlign = "left";
+				ctx.fillStyle = main ? "#e6fbff" : "#cbd5e1";
+				ctx.font = `${main ? 800 : 600} ${line.note ? 50 : 54}px ${FONT}`;
+				ctx.fillText(ui.world.trails[line.label], 140, line.note ? y - 22 : y);
+				if (line.note) {
+					ctx.fillStyle = "#a5f3fc";
+					ctx.font = `600 34px ${MONO}`;
+					ctx.fillText(`→ ${ui.world.trails[line.note]}`, 142, y + 32);
+				}
+			});
+		},
+		[lang, sign],
+	);
+	const material = useHoloMaterial(texture);
+
+	return (
+		<group>
+			<mesh position={[0, 1.5, 0]} material={postMat}>
+				<boxGeometry args={[0.13, 3, 0.13]} />
+			</mesh>
+			<mesh position={[0, 3.05, 0]}>
+				<octahedronGeometry args={[0.12, 0]} />
+				<meshBasicMaterial color={PALETTE.accent} toneMapped={false} />
+			</mesh>
+			<mesh position={[0, 2.2, 0.1]} material={material}>
+				<planeGeometry args={[2.2, 1.24]} />
+			</mesh>
+		</group>
+	);
+};
+
+const KIND: Record<Sign["kind"], React.FC<{ sign: Sign }>> = { welcome: Welcome, ticker: Ticker, signpost: Signpost, junction: Junction };
 
 const Signs: React.FC<{ signs: Sign[] }> = ({ signs }) => (
 	<>
@@ -232,9 +292,9 @@ const Signs: React.FC<{ signs: Sign[] }> = ({ signs }) => (
 							<CuboidCollider args={[0.12, 1.3, 0.12]} position={[3, 1.3, 0]} />
 						</>
 					) : (
-						<CuboidCollider args={[0.5, 0.6, 0.5]} position={[0, 0.6, 0]} />
+						<CuboidCollider args={s.kind === "junction" ? [0.1, 0.6, 0.1] : [0.5, 0.6, 0.5]} position={[0, 0.6, 0]} />
 					)}
-					<Model />
+					<Model sign={s} />
 				</RigidBody>
 			);
 		})}

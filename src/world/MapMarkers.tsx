@@ -7,6 +7,7 @@ import { useLang } from "../i18n/LanguageContext";
 import type { Station } from "./layout";
 import type { Followable } from "./CameraRig";
 import { heightAt, zonePeaks } from "./lib/terrain";
+import { CLEARINGS, TRAILS } from "./lib/trails";
 import { useWorld } from "./state";
 import { zoneSummary } from "./zoneInfo";
 
@@ -22,6 +23,7 @@ const MapMarkers: React.FC<{ stations: Station[]; follow: React.RefObject<Follow
 	const overview = useWorld((s) => s.overview);
 	const unlocked = useWorld((s) => s.unlocked);
 	const visited = useWorld((s) => s.visited);
+	const explored = useWorld((s) => s.explored);
 	const you = useRef<THREE.Group>(null);
 
 	useFrame(() => {
@@ -60,6 +62,29 @@ const MapMarkers: React.FC<{ stations: Station[]; follow: React.RefObject<Follow
 								{" "}
 								· {s === "locked" ? ui.world.map.locked : s === "visited" ? ui.world.map.visited : ui.world.map.open_}
 							</span>
+						</div>
+					</Html>
+				);
+			})}
+			{/* Trails: their name (and destination, still being built) and whether they've been walked */}
+			{TRAILS.map((trail) => {
+				const done = trail.id in explored;
+				// Trails into a clearing are labelled over it; the loop at its middle
+				const ends = trail.id === trail.to;
+				const c = CLEARINGS[trail.to];
+				const mid = trail.points[Math.floor(trail.points.length * 0.55)];
+				const [x, z] = ends ? [c.x, c.z] : [mid.x, mid.z];
+				return (
+					<Html key={trail.id} position={[x, heightAt(x, z) + 4, z]} zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}>
+						<div className={`map-label map-label--trail${done ? " map-label--explored" : ""}`}>
+							<span className="map-label-icon" aria-hidden>
+								{done ? <FaCheck /> : "⋯"}
+							</span>
+							<span className="map-label-text">
+								{ui.world.trails[trail.id]}
+								{ends && <span className="map-label-note"> · {ui.world.trails.soon}</span>}
+							</span>
+							<span className="sr-only"> · {done ? ui.world.map.explored : ui.world.map.toExplore}</span>
 						</div>
 					</Html>
 				);

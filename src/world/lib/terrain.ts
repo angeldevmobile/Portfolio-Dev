@@ -1,5 +1,9 @@
 import { createNoise2D } from "simplex-noise";
 import { PATH_END_Z, PATH_START_Z, zones } from "../zones";
+import { pathX } from "./pathLine";
+import { trailMask } from "./trails";
+
+export { pathX };
 
 /*
  * Pure height field for the whole world. The terrain mesh samples it, and
@@ -57,9 +61,6 @@ const ridged = (x: number, z: number, octaves: number) => {
 	return sum;
 };
 
-/** Centre line of the valley path at a given z */
-export const pathX = (z: number) => Math.sin(z * 0.011) * 22 + Math.sin(z * 0.031 + 1.3) * 6;
-
 /** 1 inside the path's z range, fading out at both ends */
 const pathPresence = (z: number) =>
 	smoothstep(PATH_END_Z - 14, PATH_END_Z + 4, z) * (1 - smoothstep(PATH_START_Z - 4, PATH_START_Z + 14, z));
@@ -78,12 +79,14 @@ export const zonePeaks = zones.map((zone) => ({
 
 export const heightAt = (x: number, z: number) => {
 	const valley = valleyMask(x, z);
+	// Trails cut passes through the range and open clearings at their ends
+	const trail = trailMask(x, z);
 
 	// Gentle floor everywhere, so the path isn't a flat sheet
 	let h = fbm(x * 0.03, z * 0.03, 3) * 1.4;
 
 	// The background range: ridged crests, kept off the path
-	h += Math.pow(ridged(x * 0.0062, z * 0.0062, 4), 1.25) * 40 * valley;
+	h += Math.pow(ridged(x * 0.0062, z * 0.0062, 4), 1.25) * 40 * valley * trail;
 
 	// Zone mountains
 	for (const p of zonePeaks) {
@@ -91,7 +94,7 @@ export const heightAt = (x: number, z: number) => {
 		if (r >= 1.6) continue;
 		const cone = Math.pow(Math.max(0, 1 - r / 1.6), 1.8);
 		const crag = 0.86 + 0.14 * ridged(x * 0.03, z * 0.03, 2);
-		h += p.height * cone * crag * (p.side === 0 ? 1 : valley);
+		h += p.height * cone * crag * (p.side === 0 ? 1 : valley * trail);
 	}
 
 	// A wall of mountains at the edge of the world

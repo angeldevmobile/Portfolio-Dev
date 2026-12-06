@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Physics, RigidBody, useRapier } from "@react-three/rapier";
@@ -19,6 +19,7 @@ import MapMarkers from "./MapMarkers";
 import Effects from "./Effects";
 import SoundDirector from "./audio/SoundDirector";
 import Path from "./Path";
+import Trails from "./Trails";
 import Grass from "./Grass";
 import Fireflies from "./Fireflies";
 import CameraRig, { type Followable } from "./CameraRig";
@@ -50,7 +51,18 @@ const MAX_STEP = 1 / 30;
  * tunnel through the ground). Must be the last child of <Physics>.
  */
 const PhysicsStepper: React.FC = () => {
-	const { step } = useRapier();
+	const { step, world } = useRapier();
+	/*
+	 * ecctrl turns spring and drive forces into impulses with world.timestep,
+	 * read in its own useFrame, before this frame's step. Left alone that is
+	 * the previous frame's length: whenever frame times wobble (16 ms, 33 ms…)
+	 * the suspension pushes twice or half as hard as it should and the rover
+	 * shakes. Setting it first (priority −1 runs before every default
+	 * useFrame) makes the impulses and the step use the same length.
+	 */
+	useFrame((_, delta) => {
+		world.timestep = Math.min(delta, MAX_STEP);
+	}, -1);
 	useFrame((_, delta) => step(Math.min(delta, MAX_STEP)));
 	return null;
 };
@@ -180,6 +192,24 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [explorer]);
 
+	// Dev only: lets automated checks move the explorer around (window.__world.teleport(x, z))
+	useEffect(() => {
+		if (!import.meta.env.DEV) return;
+		const w = window as unknown as { __world?: unknown };
+		w.__world = {
+			state: useWorld,
+			explorer: () => follow.current,
+			teleport: (x: number, z: number) => {
+				const body = (follow.current as { body?: { setTranslation: (v: object, wake: boolean) => void; setLinvel: (v: object, wake: boolean) => void } } | null)?.body;
+				body?.setTranslation({ x, y: layout.surface(x, z) + 0.7, z }, true);
+				body?.setLinvel({ x: 0, y: 0, z: 0 }, true);
+			},
+		};
+		return () => {
+			delete w.__world;
+		};
+	}, [layout]);
+
 	// Colours now come from the NIGHT/DAY palettes; Leva keeps the physics debug view
 	const c = useControls("Physics", { physicsDebug: false }, { collapsed: true });
 	const shots = useMemo(
@@ -230,6 +260,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 			<Headlights rover={rover} on={explorer === "rover"} />
 
 			<Path segments={quality.terrainSegments} />
+			<Trails segments={quality.terrainSegments} follow={follow} />
 			<Grass segments={quality.terrainSegments} count={quality.grass} player={follow} blocked={layout.blocked} />
 			<Fireflies segments={quality.terrainSegments} count={quality.fireflies} />
 			<DataRivers stations={layout.stations} surface={layout.surface} endZ={riversEnd} />

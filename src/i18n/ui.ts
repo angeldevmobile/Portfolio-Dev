@@ -186,6 +186,16 @@ const en = {
 			locked: "locked",
 			open_: "open",
 			visited: "visited",
+			toExplore: "to explore",
+			explored: "explored",
+		},
+		trails: {
+			lake: "Data lake",
+			core: "AI core",
+			west: "West trail",
+			orion: "Orion",
+			town: "Town",
+			soon: "coming soon",
 		},
 		soundOff: "Turn sound off",
 		loading: {
@@ -387,6 +397,16 @@ const es: typeof en = {
 			locked: "bloqueada",
 			open_: "abierta",
 			visited: "visitada",
+			toExplore: "por explorar",
+			explored: "explorado",
+		},
+		trails: {
+			lake: "Lago de datos",
+			core: "Núcleo de IA",
+			west: "Sendero del oeste",
+			orion: "Orion",
+			town: "Pueblo",
+			soon: "próximamente",
 		},
 		soundOff: "Silenciar",
 		loading: {

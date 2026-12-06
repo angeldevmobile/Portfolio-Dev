@@ -1,6 +1,7 @@
 import { pathX, zonePeaks } from "./lib/terrain";
 import { surfaceHeightFn } from "./lib/surface";
 import { zones, type ZoneKind } from "./zones";
+import { TRAILS, type TrailId } from "./lib/trails";
 
 /*
  * Where the town, the signs and the characters go. Everything is placed
@@ -32,9 +33,17 @@ export interface Building extends Placed {
 	seed: number;
 }
 
-export type SignKind = "welcome" | "ticker" | "signpost";
+export type SignKind = "welcome" | "ticker" | "signpost" | "junction";
+/** A line on a junction sign: arrow + destination (a key of ui.world.trails) */
+export interface SignLine {
+	arrow: "←" | "→" | "↑";
+	label: TrailId | "orion";
+	/** Smaller second line, e.g. where the trail ends up */
+	note?: TrailId;
+}
 export interface Sign extends Placed {
 	kind: SignKind;
+	lines?: SignLine[];
 }
 
 export type NpcKind = "waver" | "walker" | "drone";
@@ -175,6 +184,20 @@ const build = (segments: number) => {
 		const rotY = s.facing === "start" ? faceTowards(x, z, pathX(z + 12), z + 12) : faceTowards(x, z, pathX(z), z);
 		return { ...place(surface, x, z, 0.3, 0.3, rotY), kind: s.kind };
 	});
+
+	// Junction signs: just before each trail leaves, on its side, facing the explorer coming up the valley
+	for (const trail of TRAILS) {
+		const z0 = trail.points[0].z + 3.5;
+		const { x, z } = at(z0, trail.side, 3.6);
+		const rotY = faceTowards(x, z, pathX(z + 12), z + 12);
+		// Walking north, the explorer's left is −x
+		const arrow = trail.side < 0 ? "←" : "→";
+		const lines: SignLine[] = [
+			trail.id === trail.to ? { arrow, label: trail.id } : { arrow, label: trail.id, note: trail.to },
+			{ arrow: "↑", label: "orion" },
+		];
+		signs.push({ ...place(surface, x, z, 0.3, 0.3, rotY), kind: "junction", lines });
+	}
 
 	const npcs: Npc[] = [
 		{ kind: "waver", a: at(183.5, -1, 6.6), tint: "#8b9bc0", seed: 1 },
