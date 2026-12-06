@@ -426,3 +426,15 @@
     max-width: 100vw;
   }
 }
+
+.header-world-btn:hover {
+  border-color: rgba(34, 211, 238, 0.4);
+  box-shadow: 0 4px 16px rgba(34, 211, 238, 0.15);
+}
+
+@media (max-width: 480px) {
+  .header-right .lang-toggle,
+  .header-world-btn {
+    display: none;
+  }
+}

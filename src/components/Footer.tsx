@@ -7,33 +7,16 @@ import {
   FaMapMarkerAlt,
   FaExternalLinkAlt,
 } from "react-icons/fa";
+import { footerProjectLinks, profile, SECTIONS } from "../data/profile";
+import { useLang } from "../i18n/LanguageContext";
 import "./css/Footer.css";
 
 interface FooterProps {
   setCurrentSection: React.Dispatch<React.SetStateAction<string>>;
 }
 
-const NAV_LINKS = [
-  { id: "hero", label: "Home" },
-  { id: "skills", label: "Skills" },
-  { id: "experience", label: "Experience" },
-  { id: "projects", label: "Projects" },
-  { id: "education", label: "Education" },
-  { id: "contact", label: "Contact" },
-];
-
-const PROJECT_LINKS = [
-  { label: "Orion Language", url: "https://docs-orion.onrender.com/" },
-  { label: "Orion Playground", url: "https://docs-orion.onrender.com/playground" },
-  { label: "Flux", url: "https://fluxapi.dev/" },
-  { label: "Flux Learning", url: "https://www.flux-learning.org/" },
-  {
-    label: "Orion for VS Code",
-    url: "https://marketplace.visualstudio.com/items?itemName=AngelZapata.oriondev",
-  },
-];
-
 const Footer: React.FC<FooterProps> = ({ setCurrentSection }) => {
+  const { ui } = useLang();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -62,27 +45,27 @@ const Footer: React.FC<FooterProps> = ({ setCurrentSection }) => {
               <span className="footer-bracket">{"/>"}</span>
             </span>
             <p className="footer-tagline">
-              Building the future, one line of code at a time.
+              {ui.footer.tagline}
             </p>
             <div className="footer-meta">
               <span className="footer-status">
                 <span className="footer-status-dot" />
-                Open to new opportunities
+                {ui.footer.open}
               </span>
               <span className="footer-location">
-                <FaMapMarkerAlt aria-hidden /> Perú
+                <FaMapMarkerAlt aria-hidden /> {profile.location}
               </span>
             </div>
           </div>
 
           {/* Navigation */}
-          <nav className="footer-col" aria-label="Footer navigation">
-            <h4 className="footer-col-title">Navigate</h4>
+          <nav className="footer-col" aria-label={ui.footer.navAria}>
+            <h4 className="footer-col-title">{ui.footer.navigate}</h4>
             <ul className="footer-list">
-              {NAV_LINKS.map((link) => (
-                <li key={link.id}>
-                  <button className="footer-link" onClick={() => goTo(link.id)}>
-                    {link.label}
+              {SECTIONS.map((id) => (
+                <li key={id}>
+                  <button className="footer-link" onClick={() => goTo(id)}>
+                    {ui.nav[id]}
                   </button>
                 </li>
               ))}
@@ -91,9 +74,9 @@ const Footer: React.FC<FooterProps> = ({ setCurrentSection }) => {
 
           {/* Projects */}
           <div className="footer-col">
-            <h4 className="footer-col-title">Projects</h4>
+            <h4 className="footer-col-title">{ui.footer.projects}</h4>
             <ul className="footer-list">
-              {PROJECT_LINKS.map((link) => (
+              {footerProjectLinks.map((link) => (
                 <li key={link.label}>
                   <a
                     href={link.url}
@@ -111,12 +94,14 @@ const Footer: React.FC<FooterProps> = ({ setCurrentSection }) => {
 
         {/* Bottom bar */}
         <div className="footer-bottom">
-          <p className="footer-copy">© 2024 Angel Zapata. All rights reserved.</p>
+          <p className="footer-copy">
+            © {new Date().getFullYear()} {profile.fullName}. {ui.footer.rights}
+          </p>
 
           <div className="footer-bottom-actions">
             <div className="footer-socials">
               <a
-                href="https://github.com/angeldevmobile"
+                href={profile.links.github}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-social-link"
@@ -124,7 +109,7 @@ const Footer: React.FC<FooterProps> = ({ setCurrentSection }) => {
                 <FaGithub />
               </a>
               <a
-                href="https://www.linkedin.com/in/gabriel-zapata-239501287/"
+                href={profile.links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-social-link"
@@ -135,12 +120,12 @@ const Footer: React.FC<FooterProps> = ({ setCurrentSection }) => {
               <button
                 className="footer-social-link"
                 onClick={() => goTo("contact")}
-                aria-label="Contact">
+                aria-label={ui.footer.contact}>
                 <FaEnvelope />
               </button>
             </div>
 
-            <button className="footer-top-btn" onClick={scrollToTop} aria-label="Back to top">
+            <button className="footer-top-btn" onClick={scrollToTop} aria-label={ui.footer.backToTop}>
               <FaArrowUp />
             </button>
           </div>

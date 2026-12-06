@@ -11,8 +11,13 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
-@import '@fortawesome/fontawesome-free/css/all.min.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+
+/* Shown for a moment while a route chunk loads */
+.route-fallback {
+  min-height: 100vh;
+  background: #0f0f0f;
+}

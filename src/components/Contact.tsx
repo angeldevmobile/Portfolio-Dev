@@ -9,8 +9,10 @@ import {
   FaExclamationCircle,
   FaSpinner,
 } from "react-icons/fa";
+import { useLang } from "../i18n/LanguageContext";
 
 const Contact: React.FC = () => {
+  const { ui } = useLang();
   const [formData, setFormData] = useState({
     email: "",
     name: "",
@@ -47,16 +49,16 @@ const Contact: React.FC = () => {
 
       if (response.ok) {
         setStatusType("success");
-        setStatusMessage("Message sent successfully! I'll get back to you soon.");
+        setStatusMessage(ui.contact.success);
         setFormData({ email: "", name: "", message: "" });
       } else {
         setStatusType("error");
-        setStatusMessage("Something went wrong. Please try again.");
+        setStatusMessage(ui.contact.error);
       }
     } catch (error) {
       console.error("Error:", error);
       setStatusType("error");
-      setStatusMessage("Server error. Please try again later.");
+      setStatusMessage(ui.contact.serverError);
     } finally {
       setIsLoading(false);
     }
@@ -75,15 +77,14 @@ const Contact: React.FC = () => {
         <div className="contact-header">
           <span className="contact-badge">
             <FaEnvelope className="contact-badge-icon" />
-            Get In Touch
+            {ui.contact.badge}
           </span>
           <h2 className="contact-title">
-            Let's Work{" "}
-            <span className="contact-title-accent">Together</span>
+            {ui.contact.title.pre}{" "}
+            <span className="contact-title-accent">{ui.contact.title.grad}</span>
           </h2>
           <p className="contact-subtitle">
-            Have a project in mind or just want to say hello? I'd love to hear
-            from you. Drop me a message and I'll respond as soon as possible.
+            {ui.contact.subtitle}
           </p>
         </div>
 
@@ -96,13 +97,13 @@ const Contact: React.FC = () => {
             <div className="form-group">
               <label className="form-label" htmlFor="name">
                 <FaUser className="form-label-icon" />
-                Your Name
+                {ui.contact.name}
               </label>
               <input
                 type="text"
                 id="name"
                 name="name"
-                placeholder="John Doe"
+                placeholder={ui.contact.namePh}
                 className="form-input"
                 value={formData.name}
                 onChange={handleInputChange}
@@ -114,13 +115,13 @@ const Contact: React.FC = () => {
             <div className="form-group">
               <label className="form-label" htmlFor="email">
                 <FaEnvelope className="form-label-icon" />
-                Your Email
+                {ui.contact.email}
               </label>
               <input
                 type="email"
                 id="email"
                 name="email"
-                placeholder="john@example.com"
+                placeholder={ui.contact.emailPh}
                 className="form-input"
                 value={formData.email}
                 onChange={handleInputChange}
@@ -132,12 +133,12 @@ const Contact: React.FC = () => {
             <div className="form-group form-group-full">
               <label className="form-label" htmlFor="message">
                 <FaCommentDots className="form-label-icon" />
-                Message
+                {ui.contact.message}
               </label>
               <textarea
                 id="message"
                 name="message"
-                placeholder="Tell me about your project..."
+                placeholder={ui.contact.messagePh}
                 className="form-textarea"
                 value={formData.message}
                 onChange={handleInputChange}
@@ -154,12 +155,12 @@ const Contact: React.FC = () => {
               {isLoading ? (
                 <>
                   <FaSpinner className="form-spinner" />
-                  Sending...
+                  {ui.contact.sending}
                 </>
               ) : (
                 <>
                   <FaPaperPlane />
-                  Send Message
+                  {ui.contact.send}
                 </>
               )}
             </button>

@@ -862,9 +862,9 @@
 /* ── Project Cards ── */
 .hero-projects-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 30px;
-  max-width: 920px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 26px;
+  max-width: 1180px;
   margin: 0 auto 70px;
   perspective: 1200px;
 }
@@ -1299,4 +1299,9 @@
     width: 100%;
     justify-content: center;
   }
+}
+/* Cards in a row share the height of the tallest one */
+.hero-proj-inner {
+  height: 100%;
+  box-sizing: border-box;
 }

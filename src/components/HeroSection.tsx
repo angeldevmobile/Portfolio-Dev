@@ -10,6 +10,19 @@ import {
 } from "react-icons/fa";
 import { SiProducthunt } from "react-icons/si";
 import profilePic from "../assets/perfil-github.png";
+import {
+	flagships,
+	heroBio,
+	heroFacts,
+	heroStats,
+	milestones,
+	profile,
+	typedRoles,
+	type FactIcon,
+	type FlagshipArt,
+} from "../data/profile";
+import { getProject } from "../data/projects";
+import { useLang } from "../i18n/LanguageContext";
 import "./css/HeroSection.css";
 
 /* ═══════════════════════════════════════════
@@ -300,68 +313,65 @@ const OrionLangSVG = () => (
 	</svg>
 );
 
+const BlakeSVG = () => (
+	<svg className="hero-project-svg" viewBox="0 0 80 80" fill="none">
+		<defs>
+			<linearGradient id="blakeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+				<stop offset="0%" stopColor="#10b981" />
+				<stop offset="100%" stopColor="#22d3ee" />
+			</linearGradient>
+		</defs>
+		{/* Sheet */}
+		<rect x="12" y="14" width="56" height="52" rx="6" fill="none" stroke="url(#blakeGrad)" strokeWidth="2" opacity="0.8" />
+		<rect x="12" y="14" width="56" height="10" rx="6" fill="url(#blakeGrad)" opacity="0.25" />
+		{/* Grid */}
+		{[34, 44, 54].map((y) => (
+			<line key={y} x1="12" y1={y} x2="68" y2={y} stroke="#10b981" strokeWidth="0.8" opacity="0.35" />
+		))}
+		<line x1="30" y1="24" x2="30" y2="66" stroke="#10b981" strokeWidth="0.8" opacity="0.35" />
+		{/* Bars growing */}
+		{[
+			{ x: 36, h: 18, d: "2.6s" },
+			{ x: 46, h: 28, d: "3.1s" },
+			{ x: 56, h: 22, d: "2.8s" },
+		].map((b) => (
+			<rect key={b.x} x={b.x} y={62 - b.h} width="6" height={b.h} rx="1.5" fill="url(#blakeGrad)" opacity="0.85">
+				<animate attributeName="height" values={`${b.h};${b.h * 0.6};${b.h}`} dur={b.d} repeatCount="indefinite" />
+				<animate attributeName="y" values={`${62 - b.h};${62 - b.h * 0.6};${62 - b.h}`} dur={b.d} repeatCount="indefinite" />
+			</rect>
+		))}
+		{/* Scanning row */}
+		<rect x="12" y="24" width="56" height="10" fill="#22d3ee" opacity="0.12">
+			<animate attributeName="y" values="24;54;24" dur="3s" repeatCount="indefinite" />
+		</rect>
+	</svg>
+);
+
+const FLAGSHIP_ART: Record<FlagshipArt, React.FC> = {
+	blake: BlakeSVG,
+	flux: FluxSVG,
+	orion: OrionLangSVG,
+};
+
+const FACT_ICON: Record<FactIcon, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
+	briefcase: FaBriefcase,
+	rocket: FaRocket,
+	code: FaCode,
+	graduation: FaGraduationCap,
+};
+
 /* Product Hunt "Featured" badge */
-const PHBadge = ({ url, postId, name }: { url: string; postId: string; name: string }) => (
+const PHBadge = ({ url, postId, name, suffix }: { url: string; postId: string; name: string; suffix: string }) => (
 	<a href={url} target="_blank" rel="noopener noreferrer" className="hero-ph-badge">
 		<img
 			src={`https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=${postId}&theme=dark`}
-			alt={`${name} on Product Hunt`}
+			alt={`${name} ${suffix}`}
 			width={200}
 			height={43}
 			loading="lazy"
 		/>
 	</a>
 );
-
-/* ═══════════════════════════════════════════
-   JOURNEY MILESTONES
-   ═══════════════════════════════════════════ */
-
-interface Milestone {
-	year: string;
-	label: string;
-	description: string;
-	color: string;
-}
-
-const milestones: Milestone[] = [
-	{
-		year: "2023",
-		label: "The Beginning",
-		description: "Started my journey as a Full Stack Developer",
-		color: "#f59e0b",
-	},
-	{
-		year: "Dec 2023",
-		label: "BBVA Internship",
-		description: "Automation developer intern at BBVA until November 2024",
-		color: "#22c55e",
-	},
-	{
-		year: "Nov 2024",
-		label: "Software Developer",
-		description: "Joined BBVA as a software developer, working on AI projects",
-		color: "#3b82f6",
-	},
-	{
-		year: "2025",
-		label: "Language Design",
-		description: "Started Orion, a programming language written in Rust",
-		color: "#ec4899",
-	},
-	{
-		year: "2026",
-		label: "Shipping Products",
-		description: "Launched Flux and Flux Learning",
-		color: "#a855f7",
-	},
-];
-
-const heroStats = [
-	{ value: "2+", label: "Years shipping software" },
-	{ value: "2", label: "Products in public beta" },
-	{ value: "58", label: "Stdlib modules in Orion" },
-];
 
 /* ═══════════════════════════════════════════
    TYPING EFFECT
@@ -424,6 +434,7 @@ interface HeroSectionProps {
 }
 
 const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
+	const { t, lang, ui } = useLang();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const sectionRef = useRef<HTMLDivElement>(null);
 	const journeyRef = useRef<HTMLDivElement>(null);
@@ -440,13 +451,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 
 	useStarfield(canvasRef);
 
-	const typedText = useTypingEffect([
-		"Full Stack Developer",
-		"Creator of Orion Language",
-		"Building Flux",
-		"Software Developer at BBVA",
-		"Rust & TypeScript Developer",
-	]);
+	const typedText = useTypingEffect(typedRoles[lang]);
 
 	// Load animation
 	useEffect(() => {
@@ -550,12 +555,12 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 						</div>
 						<img
 							src={profilePic}
-							alt="Angel Zapata"
+							alt={profile.fullName}
 							className="hero-profile-img"
 						/>
 						<div className="hero-profile-status">
 							<span className="hero-status-dot" />
-							Available
+							{ui.hero.available}
 						</div>
 					</div>
 
@@ -563,11 +568,11 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 					<div className="hero-text">
 						<div className="hero-name-badge">
 							<span className="hero-badge-wave">👋</span>
-							Hi, I'm
+							{ui.hero.hi}
 						</div>
 
 						<h1 className="hero-name">
-							Angel <span className="hero-name-gradient">Zapata</span>
+							{profile.firstName} <span className="hero-name-gradient">{profile.lastName}</span>
 						</h1>
 
 						<div className="hero-typed-wrapper">
@@ -577,30 +582,28 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 						</div>
 
 						<p className="hero-bio">
-							Building developer tools, designing a programming language in Rust,
-							and architecting scalable fintech solutions. Creator of{" "}
-							<span className="hero-highlight hero-highlight-purple">Flux</span> and{" "}
-							<span className="hero-highlight hero-highlight-purple">Orion</span>.
+							{t(heroBio).map((part, i) =>
+								i % 2 ? (
+									<span key={i} className="hero-highlight hero-highlight-purple">
+										{part}
+									</span>
+								) : (
+									<React.Fragment key={i}>{part}</React.Fragment>
+								),
+							)}
 						</p>
 
 						{/* Right now */}
 						<ul className="hero-facts">
-							<li className="hero-fact">
-								<FaBriefcase className="hero-fact-icon" aria-hidden />
-								Software Developer at <strong>BBVA Perú</strong>
-							</li>
-							<li className="hero-fact">
-								<FaCode className="hero-fact-icon" aria-hidden />
-								Creator of <strong>Orion Language</strong>
-							</li>
-							<li className="hero-fact">
-								<FaRocket className="hero-fact-icon" aria-hidden />
-								Creator of <strong>Flux</strong>
-							</li>
-							<li className="hero-fact">
-								<FaGraduationCap className="hero-fact-icon" aria-hidden />
-								Systems &amp; Computer Engineering · <strong>UTP</strong>
-							</li>
+							{heroFacts.map((fact) => {
+								const Icon = FACT_ICON[fact.icon];
+								return (
+									<li key={fact.strong} className="hero-fact">
+										<Icon className="hero-fact-icon" aria-hidden />
+										{t(fact.text)} <strong>{fact.strong}</strong>
+									</li>
+								);
+							})}
 						</ul>
 
 						{/* CTAs */}
@@ -609,12 +612,12 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 								onClick={handleScrollToContact}
 								className="hero-btn hero-btn-primary">
 								<span className="hero-btn-glow" />
-								<span className="hero-btn-text">Let's Connect</span>
+								<span className="hero-btn-text">{ui.hero.letsConnect}</span>
 							</button>
 							<button
 								onClick={scrollToJourney}
 								className="hero-btn hero-btn-secondary">
-								<span className="hero-btn-text">My Journey</span>
+								<span className="hero-btn-text">{ui.hero.myJourney}</span>
 								<FaArrowDown className="hero-btn-arrow" />
 							</button>
 						</div>
@@ -622,7 +625,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 						{/* Social */}
 						<div className="hero-social">
 							<a
-								href="https://www.linkedin.com/in/gabriel-zapata-239501287/"
+								href={profile.links.linkedin}
+								aria-label="LinkedIn"
 								target="_blank"
 								rel="noopener noreferrer"
 								className="hero-social-link"
@@ -630,7 +634,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 								<FaLinkedin />
 							</a>
 							<a
-								href="https://github.com/angeldevmobile"
+								href={profile.links.github}
+								aria-label="GitHub"
 								target="_blank"
 								rel="noopener noreferrer"
 								className="hero-social-link"
@@ -638,7 +643,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 								<FaGithub />
 							</a>
 							<a
-								href="https://www.producthunt.com/products/seam-4"
+								href={profile.links.productHunt}
 								target="_blank"
 								rel="noopener noreferrer"
 								className="hero-social-link"
@@ -651,9 +656,9 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 						{/* Numbers */}
 						<div className="hero-stats">
 							{heroStats.map((s) => (
-								<div key={s.label} className="hero-stat">
+								<div key={s.label.en} className="hero-stat">
 									<span className="hero-stat-value">{s.value}</span>
-									<span className="hero-stat-label">{s.label}</span>
+									<span className="hero-stat-label">{t(s.label)}</span>
 								</div>
 							))}
 						</div>
@@ -667,7 +672,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 					<div className="hero-scroll-mouse">
 						<div className="hero-scroll-wheel" />
 					</div>
-					<span className="hero-scroll-text">Scroll to explore</span>
+					<span className="hero-scroll-text">{ui.hero.scroll}</span>
 				</div>
 			</section>
 
@@ -678,14 +683,12 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 				<div className="hero-journey-bg" />
 
 				<div className="hero-journey-header">
-					<span className="hero-journey-badge">🚀 My Journey</span>
+					<span className="hero-journey-badge">{ui.hero.journeyBadge}</span>
 					<h2 className="hero-journey-title">
-						From Code to <span className="hero-name-gradient">Creation</span>
+						{ui.hero.journeyTitle.pre}{" "}
+						<span className="hero-name-gradient">{ui.hero.journeyTitle.grad}</span>
 					</h2>
-					<p className="hero-journey-subtitle">
-						A timeline of growth, innovation, and the relentless pursuit of
-						building something extraordinary.
-					</p>
+					<p className="hero-journey-subtitle">{ui.hero.journeySubtitle}</p>
 				</div>
 
 				{/* Milestones */}
@@ -707,12 +710,12 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 								} as React.CSSProperties
 							}>
 							<div className="hero-ms-node">
-								<span className="hero-ms-year">{ms.year}</span>
+								<span className="hero-ms-year">{t(ms.year)}</span>
 								<div className="hero-ms-dot" />
 							</div>
 							<div className="hero-ms-content">
-								<h4 className="hero-ms-label">{ms.label}</h4>
-								<p className="hero-ms-desc">{ms.description}</p>
+								<h4 className="hero-ms-label">{t(ms.label)}</h4>
+								<p className="hero-ms-desc">{t(ms.description)}</p>
 							</div>
 						</div>
 					))}
@@ -724,88 +727,58 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 				ref={projectsRef}
 				className={`hero-projects ${projectsVisible ? "visible" : ""}`}>
 				<div className="hero-projects-header">
-					<span className="hero-journey-badge">⚡ Flagship Projects</span>
+					<span className="hero-journey-badge">{ui.hero.flagshipBadge}</span>
 					<h2 className="hero-journey-title">
-						What I'm <span className="hero-name-gradient">Building</span>
+						{ui.hero.flagshipTitle.pre}{" "}
+						<span className="hero-name-gradient">{ui.hero.flagshipTitle.grad}</span>
 					</h2>
 				</div>
 
 				<div className="hero-projects-grid">
-					{/* Flux */}
-					<div
-						className="hero-project-card"
-						style={
-							{
-								"--proj-color-1": "#8b5cf6",
-								"--proj-color-2": "#6366f1",
-							} as React.CSSProperties
-						}>
-						<div className="hero-proj-glow" />
-						<div className="hero-proj-inner">
-							<div className="hero-proj-svg-wrapper">
-								<FluxSVG />
+					{flagships.map((f) => {
+						const project = getProject(f.projectId);
+						const Art = FLAGSHIP_ART[f.art];
+						return (
+							<div
+								key={f.projectId}
+								className="hero-project-card"
+								style={
+									{
+										"--proj-color-1": f.colors[0],
+										"--proj-color-2": f.colors[1],
+									} as React.CSSProperties
+								}>
+								<div className="hero-proj-glow" />
+								<div className="hero-proj-inner">
+									<div className="hero-proj-svg-wrapper">
+										<Art />
+									</div>
+									<div className="hero-proj-status">
+										<span className={`hero-proj-status-dot ${project.tone === "live" ? "active" : "building"}`} />
+										{t(project.status)}
+									</div>
+									<h3 className="hero-proj-name">{project.title}</h3>
+									<p className="hero-proj-role">{t(f.role)}</p>
+									<p className="hero-proj-desc">{t(f.description)}</p>
+									<div className="hero-proj-tech">
+										{f.tech.map((tech) => (
+											<span key={tech} className="hero-proj-tag">
+												{tech}
+											</span>
+										))}
+									</div>
+									{project.productHunt && (
+										<PHBadge
+											name={project.title}
+											postId={project.productHunt.postId}
+											url={project.productHunt.url}
+											suffix={ui.hero.onProductHunt}
+										/>
+									)}
+								</div>
 							</div>
-							<div className="hero-proj-status">
-								<span className="hero-proj-status-dot active" />
-								Public Beta · v0.3.0
-							</div>
-							<h3 className="hero-proj-name">Flux</h3>
-							<p className="hero-proj-role">Creator & Lead Developer</p>
-							<p className="hero-proj-desc">
-								Open-source desktop API client built with Tauri and Rust: HTTP, WebSocket, SSE, gRPC and GraphQL, with AI-generated tests, load testing and mock servers in under 30 MB of RAM.
-							</p>
-							<div className="hero-proj-tech">
-								{["Rust","Tauri","React","TypeScript","gRPC","Claude API"].map((t) => (
-									<span key={t} className="hero-proj-tag">
-										{t}
-									</span>
-								))}
-							</div>
-							<PHBadge
-								name="Flux"
-								postId="1227262"
-								url="https://www.producthunt.com/products/flux-modern-api-client?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-flux-modern-api-client-2"
-							/>
-						</div>
-					</div>
-
-					{/* Orion Language */}
-					<div
-						className="hero-project-card"
-						style={
-							{
-								"--proj-color-1": "#ec4899",
-								"--proj-color-2": "#f59e0b",
-							} as React.CSSProperties
-						}>
-						<div className="hero-proj-glow" />
-						<div className="hero-proj-inner">
-							<div className="hero-proj-svg-wrapper">
-								<OrionLangSVG />
-							</div>
-							<div className="hero-proj-status">
-								<span className="hero-proj-status-dot building" />
-								Public Beta · v0.4.0
-							</div>
-							<h3 className="hero-proj-name">Orion Language</h3>
-							<p className="hero-proj-role">Language Designer & Core Developer</p>
-							<p className="hero-proj-desc">
-								Backend, automation and HPC language written in Rust: a bytecode VM, a Cranelift JIT and AOT native binaries, 58 built-in modules, plus an LSP and debugger for VS Code.
-							</p>
-							<div className="hero-proj-tech">
-								{["Rust","Cranelift","Bytecode VM","LSP","DAP"].map((t) => (
-									<span key={t} className="hero-proj-tag">
-										{t}
-									</span>
-								))}
-							</div>
-							<PHBadge
-								name="Orion Language"
-								postId="1210278"
-								url="https://www.producthunt.com/products/orion-language?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-orion-language"
-							/>
-						</div>
-					</div>
+						);
+					})}
 				</div>
 
 				{/* Code preview */}

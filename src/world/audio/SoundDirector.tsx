@@ -1,0 +1,90 @@
+import React, { useEffect, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import type { Followable } from "../CameraRig";
+import { dayBlend, useWorld } from "../state";
+import { loadSounds, playSound, setLoopRate, setLoopVolume, setMuted, soundsLoaded, unloadSounds } from "./sound";
+
+/*
+ * Ties the sound to the world: ambient night/day beds that crossfade with
+ * the light, the rover's motor following its speed, and one-shots for
+ * barriers, terminals and constellations. Sound starts only after the
+ * visitor presses "Explore" (a click, so the browser allows it).
+ */
+
+const NIGHT_LEVEL = 0.55;
+const DAY_LEVEL = 0.5;
+const CHIME_DELAY_MS = 900;
+
+interface Props {
+	follow: React.RefObject<Followable | null>;
+	driving: boolean;
+}
+
+const SoundDirector: React.FC<Props> = ({ follow, driving }) => {
+	const last = useRef(new THREE.Vector3());
+	const speed = useRef(0);
+	const duck = useRef(1);
+
+	// Load once the visitor has entered; mute follows the toggle and the tab
+	useEffect(() => {
+		const sync = () => {
+			const { entered, sound } = useWorld.getState();
+			if (entered && sound) loadSounds();
+			setMuted(!sound || document.hidden);
+		};
+		sync();
+		const unsub = useWorld.subscribe((s, prev) => {
+			if (s.entered !== prev.entered || s.sound !== prev.sound) sync();
+		});
+		document.addEventListener("visibilitychange", sync);
+		return () => {
+			unsub();
+			document.removeEventListener("visibilitychange", sync);
+			unloadSounds();
+		};
+	}, []);
+
+	// One-shots for what happens in the world
+	useEffect(() => {
+		const timers: number[] = [];
+		const unsub = useWorld.subscribe((s, prev) => {
+			if (Object.keys(s.unlocked).some((id) => !prev.unlocked[id])) playSound("unlock");
+			if (s.openTerminal && !prev.openTerminal) playSound("open");
+			if (!s.openTerminal && prev.openTerminal) playSound("close");
+			if (Object.keys(s.visited).some((id) => !prev.visited[id])) {
+				timers.push(window.setTimeout(() => playSound("chime"), CHIME_DELAY_MS));
+			}
+		});
+		return () => {
+			unsub();
+			timers.forEach(clearTimeout);
+		};
+	}, []);
+
+	useFrame((_, delta) => {
+		const p = follow.current?.currPos;
+		if (p && delta > 0) {
+			const v = Math.hypot(p.x - last.current.x, p.z - last.current.z) / delta;
+			// Ignore teleports (explorer swap) and smooth the rest
+			if (v < 60) speed.current += (v - speed.current) * (1 - Math.exp(-delta * 6));
+			last.current.copy(p);
+		}
+		if (!soundsLoaded()) return;
+
+		// Quieter beds while reading a terminal
+		const target = useWorld.getState().openTerminal ? 0.45 : 1;
+		duck.current += (target - duck.current) * (1 - Math.exp(-delta * 3));
+		const t = dayBlend.value;
+		setLoopVolume("night", NIGHT_LEVEL * (1 - t) * duck.current);
+		setLoopVolume("day", DAY_LEVEL * t * duck.current);
+
+		const k = Math.min(1, speed.current / 12);
+		setLoopVolume("engine", driving ? (0.07 + k * 0.28) * duck.current : 0);
+		if (driving) setLoopRate("engine", 0.7 + k * 0.9);
+	});
+
+	return null;
+};
+
+export default SoundDirector;

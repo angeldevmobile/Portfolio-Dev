@@ -10,7 +10,7 @@ import {
 	useReducedMotion,
 	useSpring,
 	useTransform,
-} from "framer-motion";
+} from "motion/react";
 import type { IconType } from "react-icons";
 import {
 	FaArrowRight,
@@ -30,6 +30,7 @@ import {
 	SiAnthropic,
 	SiDart,
 	SiDocker,
+	SiDuckdb,
 	SiExpo,
 	SiFlutter,
 	SiJavascript,
@@ -58,552 +59,26 @@ import {
 import { VscVscode } from "react-icons/vsc";
 import "./css/Projects.css";
 
-import fluxApp from "../assets/projects/flux-app.png";
-import fluxApp2 from "../assets/projects/flux-app-2.png";
-import fluxApp3 from "../assets/projects/flux-app-3.png";
-import fluxSite from "../assets/projects/flux-site.png";
-import fluxLearning from "../assets/projects/flux-learning.png";
 import fluxLogo from "../assets/projects/flux-logo.png";
-import orionVscode from "../assets/projects/orion-vscode.jpeg";
-import orionTerminal from "../assets/projects/orion-terminal.jpeg";
-import orionExcel from "../assets/projects/orion-excel.jpeg";
-import orionDocs from "../assets/projects/orion-docs.png";
-import orionMarketplace from "../assets/projects/orion-marketplace.png";
-import orionCli from "../assets/projects/orion-cli.png";
-import orionPlayground from "../assets/projects/orion-playground.png";
-import smartFeature from "../assets/projects/smartremote-feature.png";
-import smartRemote from "../assets/projects/smartremote-remote.png";
-import smartVoice from "../assets/projects/smartremote-voice.png";
-import portfolioShot from "../assets/web.png";
-
-/* ═══════════════════════════════════════════
-   DATA
-   ═══════════════════════════════════════════ */
-
-type Filter =
-	| "All"
-	| "Products"
-	| "Orion Ecosystem"
-	| "Open Source"
-	| "Mobile"
-	| "Web";
-type StatusTone = "live" | "beta" | "dev";
-type PreviewKind = "desktop" | "browser" | "phone" | "code";
-type LinkKind =
-	| "live"
-	| "github"
-	| "download"
-	| "docs"
-	| "play"
-	| "marketplace"
-	| "package";
-
-interface ProjectLink {
-	label: string;
-	url: string;
-	kind: LinkKind;
-}
-
-interface ProjectImage {
-	src: string;
-	alt: string;
-}
-
-interface Project {
-	id: string;
-	title: string;
-	tagline: string;
-	kind: string;
-	period: string;
-	status: string;
-	tone: StatusTone;
-	accent: [string, string];
-	size: "md" | "lg" | "xl";
-	filters: Filter[];
-	summary: string;
-	highlights: string[];
-	metrics?: { value: string; label: string }[];
-	stack: string[];
-	preview: PreviewKind;
-	previewUrl?: string;
-	images: ProjectImage[];
-	links: ProjectLink[];
-	privateRepo?: boolean;
-	install?: { label: string; cmd: string }[];
-	productHunt?: { url: string; postId: string };
-}
-
-const FILTERS: Filter[] = [
-	"All",
-	"Products",
-	"Orion Ecosystem",
-	"Open Source",
-	"Mobile",
-	"Web",
-];
+import { useLang } from "../i18n/LanguageContext";
+import { formatPeriod } from "../data/dates";
+import {
+	ORION_STDLIB_MODULES,
+	PACKAGES_PUBLISHED,
+	PRODUCT_COUNT,
+	PROJECT_FILTERS,
+	projects,
+} from "../data/projects";
+import type {
+	LinkKind,
+	Project,
+	ProjectFilter,
+	ProjectImage,
+	StatusTone,
+} from "../data/types";
 
 const phBadgeSrc = (postId: string) =>
 	`https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=${postId}&theme=dark`;
-
-const projects: Project[] = [
-	{
-		id: "flux",
-		title: "Flux",
-		tagline:
-			"Open-source desktop API client, a lightweight Postman alternative",
-		kind: "Desktop App",
-		period: "May 2026 – Present",
-		status: "Public Beta · v0.3.0",
-		tone: "beta",
-		accent: ["#8b5cf6", "#6366f1"],
-		size: "lg",
-		filters: ["Products", "Open Source"],
-		summary:
-			"Native API client built with Tauri and Rust. HTTP, WebSocket, SSE, gRPC and GraphQL in one app, with AI-generated tests, load testing and local mock servers, all in under 30 MB of RAM.",
-		highlights: [
-			"Test HTTP, WebSocket, Server-Sent Events, gRPC and GraphQL from a single workspace",
-			"AI test generation, error debugging and failing-test fixes powered by Claude",
-			"Built-in load testing with P95 / P99 latency reports",
-			"Zero-config local mock server with AI-generated response bodies",
-			"Collections, environments and optional Supabase cloud sync with row-level security",
-			"CLI runner for GitHub Actions and Jenkins pipelines",
-		],
-		metrics: [
-			{ value: "<30 MB", label: "RAM usage" },
-			{ value: "5", label: "protocols" },
-			{ value: "3", label: "desktop OSes" },
-		],
-		stack: [
-			"Rust",
-			"Tauri",
-			"React",
-			"TypeScript",
-			"Tokio",
-			"gRPC",
-			"Axum",
-			"SQLite",
-			"Supabase",
-			"Monaco Editor",
-			"Claude API",
-			"Zustand",
-			"Radix UI",
-			"Tailwind CSS",
-		],
-		preview: "desktop",
-		previewUrl: "Flux",
-		images: [
-			{
-				src: fluxApp,
-				alt: "Flux request editor with collections and the AI test generator",
-			},
-			{ src: fluxApp2, alt: "Flux desktop app" },
-			{ src: fluxApp3, alt: "Flux desktop app" },
-			{ src: fluxSite, alt: "fluxapi.dev landing page" },
-		],
-		productHunt: {
-			url: "https://www.producthunt.com/products/flux-modern-api-client?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-flux-modern-api-client-2",
-			postId: "1227262",
-		},
-		links: [
-			{ label: "fluxapi.dev", url: "https://fluxapi.dev/", kind: "live" },
-			{
-				label: "Download",
-				url: "https://github.com/angeldevmobile/Flux-Post/releases/latest",
-				kind: "download",
-			},
-			{
-				label: "Source",
-				url: "https://github.com/angeldevmobile/Flux-Post",
-				kind: "github",
-			},
-		],
-	},
-	{
-		id: "flux-learning",
-		title: "Flux Learning",
-		tagline: "AI flashcards with spaced repetition",
-		kind: "Web & Mobile",
-		period: "Apr 2026 – Present",
-		status: "In Production",
-		tone: "live",
-		accent: ["#a855f7", "#ec4899"],
-		size: "md",
-		filters: ["Products", "Web", "Mobile"],
-		summary:
-			"Upload a PDF, paste text or drop a YouTube link and the AI builds a deck in seconds. SM-2 spaced repetition, real-time duels, weekly leagues and a deck marketplace.",
-		highlights: [
-			"Deck generation from PDFs, YouTube transcripts, web pages and plain text",
-			"SM-2 spaced repetition with adaptive study sessions",
-			"AI explanations when you miss a card, plus contextual hints",
-			"Real-time 1v1 duels, XP levels, weekly leagues and global leaderboards",
-			"Deck marketplace and an institutional dashboard for groups",
-			"Free, Pro and Institutional plans",
-		],
-		metrics: [
-			{ value: "SM-2", label: "spaced repetition" },
-			{ value: "Live", label: "on Vercel" },
-			{ value: "2", label: "apps, one monorepo" },
-		],
-		stack: [
-			"Next.js",
-			"React",
-			"TypeScript",
-			"Flux API Client",
-			"Expo",
-			"React Native",
-			"Supabase",
-			"Claude API",
-			"Zustand",
-			"Tailwind CSS",
-			"Turborepo",
-			"Jest",
-			"Vercel",
-		],
-		preview: "browser",
-		previewUrl: "www.flux-learning.org",
-		images: [
-			{
-				src: fluxLearning,
-				alt: "Flux Learning landing page with the deck generator",
-			},
-		],
-		links: [
-			{
-				label: "Open the app",
-				url: "https://www.flux-learning.org/",
-				kind: "live",
-			},
-		],
-		privateRepo: true,
-	},
-	{
-		id: "orion",
-		title: "Orion Language",
-		tagline:
-			"A language for backend, automation and HPC, written in Rust end to end",
-		kind: "Programming Language",
-		period: "2025 – Present",
-		status: "Public Beta · v0.4.0",
-		tone: "beta",
-		accent: ["#3b82f6", "#06b6d4"],
-		size: "xl",
-		filters: ["Orion Ecosystem", "Open Source"],
-		summary:
-			"Compiles to bytecode and runs on three backends that share one frontend: a bytecode VM, a Cranelift JIT and AOT native binaries. One executable, 58 built-in modules, no runtime to install.",
-		highlights: [
-			"Three execution backends: bytecode VM (no GIL), Cranelift JIT with VM fallback, and AOT to a native binary",
-			"58 standard library modules: HTTP server and client, WebSockets, CSV / Excel, data frames, crypto, S3, SSH, Docker, LLMs and embeddings",
-			"HPC data engine: a columnar frame loads and aggregates 500k CSV rows ~2× faster than Python's csv module (~6× with the binary .odf format), with rayon-parallel aggregations",
-			"Streams 1M CSV rows into Postgres via COPY in ~1.2 s with a 13 MB RAM peak",
-			"Linear algebra on nalgebra (BLAS-style multiply, LU, solve, eigen, SVD) and a quantum circuit simulator up to 24 qubits",
-			"Optional typing, native OOP, async / await and structured error handling",
-			"Built-in tooling: REPL, watch mode, test runner, benchmarks and project scaffolding",
-			"Package manager backed by a GitHub-based registry (orion --add / --publish)",
-			"Language server and debugger (LSP + DAP) shipped through the VS Code extension",
-		],
-		metrics: [
-			{ value: "3", label: "execution backends" },
-			{ value: "58", label: "stdlib modules" },
-			{ value: "~6×", label: "vs Python, columnar data" },
-		],
-		stack: [
-			"Rust",
-			"Cranelift",
-			"Bytecode VM",
-			"AOT Compilation",
-			"Compiler Design",
-			"Rayon",
-			"nalgebra",
-			"LSP",
-			"DAP",
-		],
-		preview: "desktop",
-		previewUrl: "ORION-LANGUAGE · VS Code",
-		images: [
-			{
-				src: orionVscode,
-				alt: "Orion code generating an Excel report, running in VS Code",
-			},
-			{ src: orionTerminal, alt: "Orion script output in the terminal" },
-			{ src: orionExcel, alt: "Excel report produced by an Orion script" },
-			{ src: orionDocs, alt: "Orion documentation site" },
-		],
-		productHunt: {
-			url: "https://www.producthunt.com/products/orion-language?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-orion-language",
-			postId: "1210278",
-		},
-		links: [
-			{
-				label: "Documentation",
-				url: "https://docs-orion.onrender.com/",
-				kind: "docs",
-			},
-			{
-				label: "Playground",
-				url: "https://docs-orion.onrender.com/playground",
-				kind: "play",
-			},
-			{
-				label: "Source",
-				url: "https://github.com/angeldevmobile/Orion",
-				kind: "github",
-			},
-		],
-	},
-	{
-		id: "seam",
-		title: "Seam",
-		tagline: "One schema. Every language. No drift.",
-		kind: "Open-source Library",
-		period: "Aug 2026 – Present",
-		status: "Published · v0.1.3",
-		tone: "live",
-		accent: ["#f97316", "#eab308"],
-		size: "md",
-		filters: ["Open Source"],
-		summary:
-			"A cross-language data contract with a Rust core. Write validation once in a .seam file, and Python, Node and the browser enforce identical rules, including dates, 64-bit integers and absent vs null.",
-		highlights: [
-			"Hand-written Rust core with zero dependencies; schemas are loaded and compiled at runtime",
-			"Bindings: PyO3 for Python, napi-rs for Node, wasm-bindgen for the browser (55 KiB brotli)",
-			"Custom JSON parser keeps 64-bit integers exact, surfaced as bigint in JavaScript",
-			"Tells absent apart from null in every language",
-			"Generates Python TypedDicts and TypeScript interfaces",
-			"95-case conformance suite that runs identically against every binding",
-		],
-		metrics: [
-			{ value: "3", label: "registries" },
-			{ value: "95", label: "conformance tests" },
-			{ value: "55 KiB", label: "WASM build" },
-		],
-		stack: [
-			"Rust",
-			"PyO3",
-			"napi-rs",
-			"wasm-bindgen",
-			"WebAssembly",
-			"Python",
-			"TypeScript",
-			"Node.js",
-		],
-		preview: "code",
-		images: [],
-		install: [
-			{ label: "Rust", cmd: "cargo add seam-core" },
-			{ label: "Python", cmd: "pip install seam-schema" },
-			{ label: "Node", cmd: "npm install seam-schema" },
-			{ label: "Browser", cmd: "npm install seam-schema-wasm" },
-		],
-		productHunt: {
-			url: "https://www.producthunt.com/products/seam-4?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-seam-4",
-			postId: "1242240",
-		},
-		links: [
-			{
-				label: "Source",
-				url: "https://github.com/angeldevmobile/Seam",
-				kind: "github",
-			},
-			{
-				label: "crates.io",
-				url: "https://crates.io/crates/seam-core",
-				kind: "package",
-			},
-			{
-				label: "PyPI",
-				url: "https://pypi.org/project/seam-schema/",
-				kind: "package",
-			},
-			{
-				label: "npm",
-				url: "https://www.npmjs.com/package/seam-schema",
-				kind: "package",
-			},
-		],
-	},
-	{
-		id: "orion-vscode",
-		title: "Orion for VS Code",
-		tagline: "The official Orion extension on the VS Code Marketplace",
-		kind: "Developer Tooling",
-		period: "Jul 2026 – Present",
-		status: "On Marketplace",
-		tone: "live",
-		accent: ["#0ea5e9", "#6366f1"],
-		size: "md",
-		filters: ["Orion Ecosystem", "Open Source"],
-		summary:
-			"Syntax highlighting, IntelliSense, real compiler diagnostics, a REPL, watch mode, a test explorer and an HTTP route explorer for Orion projects.",
-		highlights: [
-			"Token-level highlighting for every Orion construct, including string interpolation",
-			"IntelliSense with cross-file symbol resolution, hover docs and inlay type hints",
-			"Real compiler diagnostics in the Problems panel",
-			"Interactive REPL, watch mode and a test explorer that discovers test_*.orx files",
-			"Visual tools: UML shape diagrams, HTTP route explorer and import graphs",
-			"Documentation generator and a package manager UI",
-		],
-		stack: ["JavaScript", "Node.js", "VS Code API", "LSP", "DAP"],
-		preview: "browser",
-		previewUrl: "marketplace.visualstudio.com",
-		images: [
-			{
-				src: orionMarketplace,
-				alt: "Orion Language listing on the VS Code Marketplace",
-			},
-			{ src: orionCli, alt: "Orion REPL launched from the terminal" },
-		],
-		links: [
-			{
-				label: "Marketplace",
-				url: "https://marketplace.visualstudio.com/items?itemName=AngelZapata.oriondev",
-				kind: "marketplace",
-			},
-			{
-				label: "Source",
-				url: "https://github.com/angeldevmobile/Extension-lenguaje-orion",
-				kind: "github",
-			},
-		],
-	},
-	{
-		id: "orion-playground",
-		title: "Orion Playground API",
-		tagline: "Sandboxed code execution behind the Orion web playground",
-		kind: "Backend Service",
-		period: "Jul 2026",
-		status: "Deployed",
-		tone: "live",
-		accent: ["#10b981", "#06b6d4"],
-		size: "md",
-		filters: ["Orion Ecosystem", "Open Source"],
-		summary:
-			"Receives Orion code over HTTP, runs it inside an isolated distroless container and returns the output as JSON. It powers the in-browser playground in the docs.",
-		highlights: [
-			"POST /run executes snippets and reports execution time",
-			"10-second timeout and 10 KB code limit per request",
-			"Sliding-window rate limit of 10 requests per minute per IP",
-			"Multi-stage Docker build on a distroless image to keep the attack surface small",
-			"Health and version endpoints for monitoring",
-		],
-		stack: ["Rust", "Axum", "Tokio", "Docker", "Render"],
-		preview: "browser",
-		previewUrl: "docs-orion.onrender.com/playground",
-		images: [
-			{ src: orionPlayground, alt: "Orion web playground editor" },
-			{ src: orionDocs, alt: "Orion documentation site" },
-		],
-		links: [
-			{
-				label: "Try it",
-				url: "https://docs-orion.onrender.com/playground",
-				kind: "play",
-			},
-			{
-				label: "Source",
-				url: "https://github.com/angeldevmobile/PlayGround---API",
-				kind: "github",
-			},
-		],
-	},
-	{
-		id: "smartremote",
-		title: "SmartRemote",
-		tagline: "Your phone is your TV remote",
-		kind: "Mobile App",
-		period: "Jul 2026 – Present",
-		status: "Beta",
-		tone: "beta",
-		accent: ["#06b6d4", "#22d3ee"],
-		size: "lg",
-		filters: ["Mobile", "Open Source"],
-		summary:
-			"Flutter remote control for Smart TVs over local Wi-Fi. No ads, no accounts, no cloud: the phone talks directly to the TV.",
-		highlights: [
-			"LG webOS (WebSocket SSAP), Roku (ECP over HTTP) and Android / Google TV (Remote v2 over TLS + protobuf)",
-			"Automatic TV discovery with SSDP and mDNS, following the TV when its IP changes",
-			"One-time PIN pairing that is remembered across sessions",
-			"D-pad and touchpad modes, volume, channels, number pad and app shortcuts",
-			"Voice dictation to type on the TV",
-			"Wake-on-LAN power on for webOS TVs",
-		],
-		metrics: [
-			{ value: "3", label: "TV platforms" },
-			{ value: "0", label: "servers or accounts" },
-			{ value: "2", label: "targets: Android, iOS" },
-		],
-		stack: [
-			"Flutter",
-			"Dart",
-			"Riverpod",
-			"WebSocket",
-			"Protobuf",
-			"TLS",
-			"mDNS / SSDP",
-			"Speech-to-Text",
-		],
-		preview: "phone",
-		images: [
-			{
-				src: smartRemote,
-				alt: "SmartRemote remote screen with D-pad, volume and channel controls",
-			},
-			{ src: smartVoice, alt: "SmartRemote voice dictation screen" },
-			{
-				src: smartFeature,
-				alt: "SmartRemote feature graphic: LG webOS, Android TV and Roku",
-			},
-		],
-		links: [
-			{
-				label: "Source",
-				url: "https://github.com/angeldevmobile/SmartController",
-				kind: "github",
-			},
-		],
-	},
-	{
-		id: "portfolio",
-		title: "Portfolio & E-commerce",
-		tagline: "This site, plus a full-stack store",
-		kind: "Web",
-		period: "2025 – Present",
-		status: "Active",
-		tone: "live",
-		accent: ["#6366f1", "#a855f7"],
-		size: "md",
-		filters: ["Web", "Open Source"],
-		summary:
-			"Full-stack eCommerce platform with admin & user portals, secure payment processing and product management, alongside the developer portfolio you are looking at.",
-		highlights: [
-			"Admin and customer portals",
-			"Secure payment processing and product management",
-			"Animated, responsive developer portfolio",
-		],
-		stack: [
-			"React",
-			"TypeScript",
-			"Spring Boot",
-			"Node.js",
-			"Tailwind CSS",
-			"Vite",
-		],
-		preview: "browser",
-		previewUrl: "portfolio-angel-dev.onrender.com",
-		images: [{ src: portfolioShot, alt: "Developer portfolio home page" }],
-		links: [
-			{
-				label: "Live site",
-				url: "https://portfolio-angel-dev.onrender.com/",
-				kind: "live",
-			},
-			{
-				label: "Source",
-				url: "https://github.com/angeldevmobile/Portfolio-Dev",
-				kind: "github",
-			},
-		],
-	},
-];
 
 // Logos propios que no existen en react-icons
 const TECH_IMG: Record<string, string> = {
@@ -623,6 +98,7 @@ const TECH: Record<string, { icon: IconType; color: string }> = {
 	Flutter: { icon: SiFlutter, color: "#54c5f8" },
 	Dart: { icon: SiDart, color: "#29b6f6" },
 	Docker: { icon: SiDocker, color: "#2496ed" },
+	DuckDB: { icon: SiDuckdb, color: "#fff000" },
 	Python: { icon: SiPython, color: "#ffd43b" },
 	PyO3: { icon: SiPython, color: "#ffd43b" },
 	WebAssembly: { icon: SiWebassembly, color: "#8b7cf6" },
@@ -810,13 +286,14 @@ const Crossfade: React.FC<{
 	index: number;
 	className?: string;
 }> = ({ images, index, className = "" }) => {
+	const { t } = useLang();
 	const img = images[index % images.length];
 	return (
 		<AnimatePresence initial={false}>
 			<motion.img
 				key={img.src}
 				src={img.src}
-				alt={img.alt}
+				alt={t(img.alt)}
 				className={`pj-shot ${className}`}
 				loading="lazy"
 				draggable={false}
@@ -833,6 +310,7 @@ const Preview: React.FC<{ project: Project; frame: number }> = ({
 	project,
 	frame,
 }) => {
+	const { t } = useLang();
 	if (project.preview === "code") {
 		return (
 			<div className="pj-preview pj-preview--code">
@@ -859,7 +337,7 @@ const Preview: React.FC<{ project: Project; frame: number }> = ({
 						<div className="pj-phone pj-phone--back">
 							<img
 								src={second.src}
-								alt={second.alt}
+								alt={t(second.alt)}
 								loading="lazy"
 								draggable={false}
 							/>
@@ -868,7 +346,7 @@ const Preview: React.FC<{ project: Project; frame: number }> = ({
 					<div className="pj-phone pj-phone--front">
 						<img
 							src={main.src}
-							alt={main.alt}
+							alt={t(main.alt)}
 							loading="lazy"
 							draggable={false}
 						/>
@@ -916,6 +394,7 @@ interface CardProps {
 
 const ProjectCard = React.forwardRef<HTMLElement, CardProps>(
 	({ project, size, order, onOpen }, ref) => {
+		const { t, lang, ui } = useLang();
 		const reduceMotion = useReducedMotion();
 		const [hovered, setHovered] = useState(false);
 		const [frame, setFrame] = useState(0);
@@ -1009,20 +488,20 @@ const ProjectCard = React.forwardRef<HTMLElement, CardProps>(
 
 					<div className="pj-card-body">
 						<div className="pj-card-meta">
-							<StatusBadge status={project.status} tone={project.tone} />
-							<span className="pj-kind">{project.kind}</span>
+							<StatusBadge status={t(project.status)} tone={project.tone} />
+							<span className="pj-kind">{t(project.kind)}</span>
 						</div>
 
 						<h3 className="pj-card-title">{project.title}</h3>
-						<p className="pj-card-tagline">{project.tagline}</p>
-						<p className="pj-card-summary">{project.summary}</p>
+						<p className="pj-card-tagline">{t(project.tagline)}</p>
+						<p className="pj-card-summary">{t(project.summary)}</p>
 
 						{project.metrics && size !== "md" && (
 							<div className="pj-metrics">
 								{project.metrics.map((m) => (
-									<div key={m.label} className="pj-metric">
+									<div key={m.value + m.label.en} className="pj-metric">
 										<span className="pj-metric-value">{m.value}</span>
-										<span className="pj-metric-label">{m.label}</span>
+										<span className="pj-metric-label">{t(m.label)}</span>
 									</div>
 								))}
 							</div>
@@ -1041,7 +520,7 @@ const ProjectCard = React.forwardRef<HTMLElement, CardProps>(
 
 						<div className="pj-card-foot">
 							<div className="pj-card-foot-left">
-								<span className="pj-period">{project.period}</span>
+								<span className="pj-period">{formatPeriod(project.period, lang)}</span>
 								<div className="pj-quick-links">
 									{quickLinks.map((l) => {
 										const Icon = LINK_ICON[l.kind];
@@ -1052,8 +531,8 @@ const ProjectCard = React.forwardRef<HTMLElement, CardProps>(
 												target="_blank"
 												rel="noopener noreferrer"
 												className="pj-quick-link"
-												aria-label={`${project.title}: ${l.label}`}
-												title={l.label}
+												aria-label={`${project.title}: ${t(l.label)}`}
+												title={t(l.label)}
 												onClick={(e) => e.stopPropagation()}>
 												<Icon />
 											</a>
@@ -1062,7 +541,7 @@ const ProjectCard = React.forwardRef<HTMLElement, CardProps>(
 									{project.privateRepo && (
 										<span
 											className="pj-quick-link pj-quick-link--muted"
-											title="Private repository">
+											title={ui.projects.privateRepo}>
 											<FaLock />
 										</span>
 									)}
@@ -1072,8 +551,8 @@ const ProjectCard = React.forwardRef<HTMLElement, CardProps>(
 											target="_blank"
 											rel="noopener noreferrer"
 											className="pj-quick-link pj-quick-link--ph"
-											aria-label={`${project.title} on Product Hunt`}
-											title="Featured on Product Hunt"
+											aria-label={`${project.title} ${ui.projects.onPH}`}
+											title={ui.projects.featuredPH}
 											onClick={(e) => e.stopPropagation()}>
 											<SiProducthunt />
 										</a>
@@ -1087,7 +566,7 @@ const ProjectCard = React.forwardRef<HTMLElement, CardProps>(
 									e.stopPropagation();
 									onOpen(project);
 								}}>
-								Details <FaArrowRight aria-hidden />
+								{ui.projects.details} <FaArrowRight aria-hidden />
 							</button>
 						</div>
 					</div>
@@ -1106,6 +585,7 @@ ProjectCard.displayName = "ProjectCard";
 const InstallBlock: React.FC<{ items: { label: string; cmd: string }[] }> = ({
 	items,
 }) => {
+	const { ui } = useLang();
 	const [copied, setCopied] = useState<string | null>(null);
 
 	const copy = async (cmd: string) => {
@@ -1127,7 +607,7 @@ const InstallBlock: React.FC<{ items: { label: string; cmd: string }[] }> = ({
 					<button
 						type="button"
 						onClick={() => copy(it.cmd)}
-						aria-label={`Copy ${it.cmd}`}>
+						aria-label={`${ui.projects.copy} ${it.cmd}`}>
 						{copied === it.cmd ? <FaCheck /> : <FaCopy />}
 					</button>
 				</div>
@@ -1140,6 +620,7 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 	project,
 	onClose,
 }) => {
+	const { t, lang, ui } = useLang();
 	const [index, setIndex] = useState(0);
 	const closeRef = useRef<HTMLButtonElement>(null);
 	const count = project.images.length;
@@ -1186,7 +667,7 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 					type="button"
 					className="pj-modal-close"
 					onClick={onClose}
-					aria-label="Close">
+					aria-label={ui.projects.close}>
 					<FaTimes />
 				</button>
 
@@ -1202,7 +683,7 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 									<motion.img
 										key={current.src}
 										src={current.src}
-										alt={current.alt}
+										alt={t(current.alt)}
 										className="pj-gallery-img"
 										initial={{ opacity: 0, x: 24 }}
 										animate={{ opacity: 1, x: 0 }}
@@ -1216,14 +697,14 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 											type="button"
 											className="pj-gallery-nav pj-gallery-nav--prev"
 											onClick={() => setIndex((i) => (i - 1 + count) % count)}
-											aria-label="Previous image">
+											aria-label={ui.projects.prevImage}>
 											<FaChevronLeft />
 										</button>
 										<button
 											type="button"
 											className="pj-gallery-nav pj-gallery-nav--next"
 											onClick={() => setIndex((i) => (i + 1) % count)}
-											aria-label="Next image">
+											aria-label={ui.projects.nextImage}>
 											<FaChevronRight />
 										</button>
 									</>
@@ -1237,7 +718,7 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 											key={img.src}
 											className={`pj-thumb ${i === index ? "active" : ""}`}
 											onClick={() => setIndex(i)}
-											aria-label={`Show image ${i + 1}`}>
+											aria-label={`${ui.projects.showImage} ${i + 1}`}>
 											<img src={img.src} alt="" />
 										</button>
 									))}
@@ -1254,14 +735,14 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 				<div className="pj-modal-body">
 					<div className="pj-modal-head">
 						<div className="pj-card-meta">
-							<StatusBadge status={project.status} tone={project.tone} />
-							<span className="pj-kind">{project.kind}</span>
-							<span className="pj-kind">{project.period}</span>
+							<StatusBadge status={t(project.status)} tone={project.tone} />
+							<span className="pj-kind">{t(project.kind)}</span>
+							<span className="pj-kind">{formatPeriod(project.period, lang)}</span>
 						</div>
 						<h2 id="pj-modal-title" className="pj-modal-title">
 							{project.title}
 						</h2>
-						<p className="pj-modal-tagline">{project.tagline}</p>
+						<p className="pj-modal-tagline">{t(project.tagline)}</p>
 					</div>
 
 					<div className="pj-modal-links">
@@ -1274,15 +755,15 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 									target="_blank"
 									rel="noopener noreferrer"
 									className={`pj-btn ${i === 0 ? "pj-btn--primary" : ""}`}>
-									<Icon aria-hidden /> {l.label}
+									<Icon aria-hidden /> {t(l.label)}
 								</a>
 							);
 						})}
 						{project.privateRepo && (
 							<span
 								className="pj-btn pj-btn--ghost"
-								title="The source code is in a private repository">
-								<FaLock aria-hidden /> Private repository
+								title={ui.projects.privateRepoTitle}>
+								<FaLock aria-hidden /> {ui.projects.privateRepo}
 							</span>
 						)}
 						{project.productHunt && (
@@ -1293,7 +774,7 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 								className="pj-ph-badge">
 								<img
 									src={phBadgeSrc(project.productHunt.postId)}
-									alt={`${project.title} on Product Hunt`}
+									alt={`${project.title} ${ui.projects.onPH}`}
 									width={200}
 									height={43}
 									loading="lazy"
@@ -1304,10 +785,10 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 
 					<div className="pj-modal-grid">
 						<div>
-							<p className="pj-modal-summary">{project.summary}</p>
-							<h4 className="pj-modal-section">What it does</h4>
+							<p className="pj-modal-summary">{t(project.summary)}</p>
+							<h4 className="pj-modal-section">{ui.projects.whatItDoes}</h4>
 							<ul className="pj-highlights">
-								{project.highlights.map((h, i) => (
+								{t(project.highlights).map((h, i) => (
 									<motion.li
 										key={h}
 										initial={{ opacity: 0, y: 10 }}
@@ -1330,15 +811,15 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 							{project.metrics && (
 								<div className="pj-metrics pj-metrics--modal">
 									{project.metrics.map((m) => (
-										<div key={m.label} className="pj-metric">
+										<div key={m.value + m.label.en} className="pj-metric">
 											<span className="pj-metric-value">{m.value}</span>
-											<span className="pj-metric-label">{m.label}</span>
+											<span className="pj-metric-label">{t(m.label)}</span>
 										</div>
 									))}
 								</div>
 							)}
 
-							<h4 className="pj-modal-section">Built with</h4>
+							<h4 className="pj-modal-section">{ui.projects.builtWith}</h4>
 							<div className="pj-chip-row">
 								{project.stack.map((t) => (
 									<TechChip key={t} name={t} large />
@@ -1347,7 +828,7 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
 
 							{project.install && (
 								<>
-									<h4 className="pj-modal-section">Install</h4>
+									<h4 className="pj-modal-section">{ui.projects.install}</h4>
 									<InstallBlock items={project.install} />
 								</>
 							)}
@@ -1364,12 +845,13 @@ const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({
    ═══════════════════════════════════════════ */
 
 const Projects: React.FC = () => {
-	const [filter, setFilter] = useState<Filter>("All");
+	const { ui } = useLang();
+	const [filter, setFilter] = useState<ProjectFilter>("all");
 	const [selected, setSelected] = useState<Project | null>(null);
 
 	const visible = useMemo(
 		() =>
-			filter === "All"
+			filter === "all"
 				? projects
 				: projects.filter((p) => p.filters.includes(filter)),
 		[filter],
@@ -1382,8 +864,8 @@ const Projects: React.FC = () => {
 		};
 	}, [selected]);
 
-	const countFor = (f: Filter) =>
-		f === "All"
+	const countFor = (f: ProjectFilter) =>
+		f === "all"
 			? projects.length
 			: projects.filter((p) => p.filters.includes(f)).length;
 
@@ -1404,15 +886,14 @@ const Projects: React.FC = () => {
 					transition={{ duration: 0.8, ease: EASE }}>
 					<span className="pj-eyebrow">
 						<span className="pj-eyebrow-dot" />
-						Selected work
+						{ui.projects.eyebrow}
 					</span>
 					<h2 className="pj-title">
-						Things I've <span className="pj-title-gradient">shipped</span>
+						{ui.projects.title.pre}{" "}
+						<span className="pj-title-gradient">{ui.projects.title.grad}</span>
 					</h2>
 					<p className="pj-subtitle">
-						Developer tools, a programming language and products running in
-						production. Every project here has a live link, published package or
-						public source behind it.
+						{ui.projects.subtitle}
 					</p>
 				</motion.header>
 
@@ -1425,25 +906,25 @@ const Projects: React.FC = () => {
 						<span className="pj-stat-value">
 							<CountUp to={projects.length} />
 						</span>
-						<span className="pj-stat-label">projects</span>
+						<span className="pj-stat-label">{ui.projects.statProjects}</span>
 					</div>
 					<div className="pj-stat">
 						<span className="pj-stat-value">
-							<CountUp to={2} />
+							<CountUp to={PRODUCT_COUNT} />
 						</span>
-						<span className="pj-stat-label">products live</span>
+						<span className="pj-stat-label">{ui.projects.statProducts}</span>
 					</div>
 					<div className="pj-stat">
 						<span className="pj-stat-value">
-							<CountUp to={4} />
+							<CountUp to={PACKAGES_PUBLISHED} />
 						</span>
-						<span className="pj-stat-label">packages published</span>
+						<span className="pj-stat-label">{ui.projects.statPackages}</span>
 					</div>
 					<div className="pj-stat">
 						<span className="pj-stat-value">
-							<CountUp to={58} />
+							<CountUp to={ORION_STDLIB_MODULES} />
 						</span>
-						<span className="pj-stat-label">Orion stdlib modules</span>
+						<span className="pj-stat-label">{ui.projects.statModules}</span>
 					</div>
 				</motion.div>
 
@@ -1452,7 +933,7 @@ const Projects: React.FC = () => {
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					transition={{ duration: 0.8, delay: 0.3 }}>
-					<span className="pj-shipped-label">Shipped on</span>
+					<span className="pj-shipped-label">{ui.projects.shippedOn}</span>
 					{SHIPPED_ON.map(({ label, icon: Icon, color }) => (
 						<span key={label} className="pj-shipped-item">
 							<Icon style={{ color }} aria-hidden /> {label}
@@ -1464,8 +945,8 @@ const Projects: React.FC = () => {
 					<div
 						className="pj-filters"
 						role="tablist"
-						aria-label="Filter projects">
-						{FILTERS.map((f) => (
+						aria-label={ui.projects.filterAria}>
+						{PROJECT_FILTERS.map((f) => (
 							<button
 								key={f}
 								type="button"
@@ -1480,7 +961,7 @@ const Projects: React.FC = () => {
 										transition={{ type: "spring", stiffness: 380, damping: 32 }}
 									/>
 								)}
-								<span className="pj-filter-label">{f}</span>
+								<span className="pj-filter-label">{ui.projects.filters[f]}</span>
 								<span className="pj-filter-count">{countFor(f)}</span>
 							</button>
 						))}
@@ -1492,7 +973,7 @@ const Projects: React.FC = () => {
 								<ProjectCard
 									key={p.id}
 									project={p}
-									size={filter === "All" ? p.size : "md"}
+									size={filter === "all" ? p.size : "md"}
 									order={i}
 									onOpen={setSelected}
 								/>

@@ -1,0 +1,42 @@
+/* ═══════════════════════════════════════════
+   LANGUAGE TOGGLE
+   ═══════════════════════════════════════════ */
+
+.lang-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lang-toggle-btn {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.lang-toggle-btn:hover {
+  color: #fff;
+}
+
+.lang-toggle-btn.active {
+  background: rgba(99, 102, 241, 0.22);
+  color: #fff;
+}
+
+.lang-toggle-btn:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 1px;
+}
+
+.lang-toggle--wide {
+  align-self: center;
+}

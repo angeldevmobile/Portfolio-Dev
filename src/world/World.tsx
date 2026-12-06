@@ -1,0 +1,288 @@
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Canvas } from "@react-three/fiber";
+import { KeyboardControls, PerformanceMonitor } from "@react-three/drei";
+import { Joystick, VirtualButton } from "ecctrl/input";
+import { Leva } from "leva";
+import { FaArrowRight, FaCarSide, FaMapMarkedAlt, FaMoon, FaRobot, FaSun, FaTimes, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
+import LanguageToggle from "../components/LanguageToggle";
+import WorldLoader from "../components/WorldLoader";
+import { useLang } from "../i18n/LanguageContext";
+import Scene, { type Explorer } from "./Scene";
+import { SPAWN, heightAt } from "./lib/terrain";
+import { detectQuality, hasWebGL } from "./lib/quality";
+import { JOYSTICK_ID, JUMP_BUTTON_ID, KEYBOARD_MAP } from "./controls";
+import HoloTerminal, { useTerminalKeys } from "./HoloTerminal";
+import { useWorld } from "./state";
+import { zoneSummary } from "./zoneInfo";
+import { STATION_ZONES } from "./layout";
+import "./world.css";
+
+const LEVA_VISIBLE = import.meta.env.DEV && new URLSearchParams(window.location.search).has("debug");
+
+const World: React.FC = () => {
+	const { lang, ui } = useLang();
+	const quality = useMemo(detectQuality, []);
+	const webgl = useMemo(hasWebGL, []);
+	const [explorer, setExplorer] = useState<Explorer>(() =>
+		localStorage.getItem("explorer") === "rover" ? "rover" : "robot",
+	);
+	useEffect(() => localStorage.setItem("explorer", explorer), [explorer]);
+	const driving = explorer === "rover";
+
+	const day = useWorld((s) => s.day);
+	const setDay = useWorld((s) => s.setDay);
+	const nearTerminal = useWorld((s) => s.nearTerminal);
+	const openTerminal = useWorld((s) => s.openTerminal);
+	const visitedCount = useWorld((s) => Object.keys(s.visited).length);
+	const sound = useWorld((s) => s.sound);
+	const setSound = useWorld((s) => s.setSound);
+	const ready = useWorld((s) => s.ready);
+	const entered = useWorld((s) => s.entered);
+	const overview = useWorld((s) => s.overview);
+	const setOverview = useWorld((s) => s.setOverview);
+
+	// Leaving the world (e.g. to /simple): coming back starts fresh, loader included
+	useEffect(
+		() => () => useWorld.setState({ ready: false, entered: false, nearTerminal: null, openTerminal: null }),
+		[],
+	);
+
+	// Loading screen: fades out after "Explore", then unmounts
+	const [loaderGone, setLoaderGone] = useState(false);
+	useEffect(() => {
+		if (!entered) return;
+		const t = window.setTimeout(() => setLoaderGone(true), 950);
+		return () => window.clearTimeout(t);
+	}, [entered]);
+
+	/*
+	 * Adaptive quality: if the frame rate sags, drop bloom first, then the
+	 * pixel ratio. Level 0 = everything, 1 = no bloom, 2 = no bloom at 1x.
+	 */
+	const [level, setLevel] = useState(quality.tier === "high" ? 0 : 1);
+	const effects = level === 0;
+	const dpr: [number, number] = level === 2 ? [1, 1] : quality.dpr;
+	useTerminalKeys();
+
+	// "Zone unlocked" notice for a few seconds after a barrier dissolves
+	const [unlockedNote, setUnlockedNote] = useState<string | null>(null);
+	useEffect(
+		() =>
+			useWorld.subscribe((s, prev) => {
+				const fresh = Object.keys(s.unlocked).find((id) => !prev.unlocked[id]);
+				if (!fresh) return;
+				setUnlockedNote(fresh);
+			}),
+		[],
+	);
+	useEffect(() => {
+		if (!unlockedNote) return;
+		const t = window.setTimeout(() => setUnlockedNote(null), 3200);
+		return () => window.clearTimeout(t);
+	}, [unlockedNote]);
+
+	// Placeholder until the camera rig takes over on the first frame
+	const cameraPosition = useMemo<[number, number, number]>(
+		() => [SPAWN.x, heightAt(SPAWN.x, SPAWN.z) + 6, SPAWN.z + 11],
+		[],
+	);
+
+	return (
+		<main className="world-root">
+			{webgl ? (
+				<KeyboardControls map={KEYBOARD_MAP}>
+					<Canvas
+						className="world-canvas"
+						dpr={dpr}
+						gl={{ antialias: quality.antialias, powerPreference: "high-performance" }}
+						camera={{ fov: 50, near: 0.3, far: 2000, position: cameraPosition }}>
+						<PerformanceMonitor
+							flipflops={3}
+							onDecline={() => setLevel((l) => Math.min(2, l + 1))}
+							onIncline={() => setLevel((l) => Math.max(quality.tier === "high" ? 0 : 1, l - 1))}
+							onFallback={() => setLevel(2)}>
+							<Suspense fallback={null}>
+								<Scene quality={quality} explorer={explorer} effects={effects} />
+							</Suspense>
+						</PerformanceMonitor>
+					</Canvas>
+				</KeyboardControls>
+			) : (
+				<section className="world-coming">
+					<span className="world-coming-dot" aria-hidden />
+					<h1>{ui.world.noWebglTitle}</h1>
+					<p>{ui.world.noWebglBody}</p>
+					<Link to="/simple" className="world-simple-btn world-simple-btn--lg">
+						{ui.world.viewSimple} <FaArrowRight aria-hidden />
+					</Link>
+				</section>
+			)}
+
+			{webgl && (
+				<div className="world-hud-left">
+					<div className="world-progress" aria-live="polite">
+						<span className="world-progress-star" aria-hidden>
+							✦
+						</span>
+						<strong>
+							{visitedCount} / {STATION_ZONES.length}
+						</strong>
+						<span className="world-progress-label">{ui.world.constellations}</span>
+					</div>
+					<button
+						type="button"
+						className={`world-map-btn${overview ? " is-active" : ""}`}
+						aria-pressed={overview}
+						aria-label={overview ? ui.world.map.close : ui.world.map.openLabel}
+						title={overview ? ui.world.map.close : `${ui.world.map.openLabel} (M)`}
+						onClick={(e) => {
+							setOverview(!overview);
+							e.currentTarget.blur();
+						}}>
+						{overview ? <FaTimes aria-hidden /> : <FaMapMarkedAlt aria-hidden />}
+						<span>{overview ? ui.world.map.close : ui.world.map.open}</span>
+					</button>
+				</div>
+			)}
+
+			{webgl && overview && (
+				<div className="world-map-banner" role="status">
+					<strong>{ui.world.map.title}</strong>
+					<span>{quality.touch ? ui.world.map.hintTouch : ui.world.map.hint}</span>
+				</div>
+			)}
+
+			<div className="world-topbar">
+				{webgl && (
+					<div className="world-explorer" role="radiogroup" aria-label={ui.world.explorer}>
+						{(
+							[
+								["robot", FaRobot, ui.world.robot],
+								["rover", FaCarSide, ui.world.rover],
+							] as const
+						).map(([id, Icon, label]) => (
+							<button
+								key={id}
+								type="button"
+								role="radio"
+								aria-checked={explorer === id}
+								className={explorer === id ? "is-active" : ""}
+								onClick={(e) => {
+									setExplorer(id);
+									// Give the keys back to the world
+									e.currentTarget.blur();
+								}}>
+								<Icon aria-hidden /> <span>{label}</span>
+							</button>
+						))}
+					</div>
+				)}
+				{webgl && (
+					<button
+						type="button"
+						className="world-time-btn"
+						aria-label={day ? ui.world.toNight : ui.world.toDay}
+						title={day ? ui.world.toNight : ui.world.toDay}
+						onClick={(e) => {
+							setDay(!day);
+							e.currentTarget.blur();
+						}}>
+						{day ? <FaMoon aria-hidden /> : <FaSun aria-hidden />}
+					</button>
+				)}
+				{webgl && (
+					<button
+						type="button"
+						className="world-time-btn"
+						aria-pressed={sound}
+						aria-label={sound ? ui.world.soundOff : ui.world.soundOn}
+						title={sound ? ui.world.soundOff : ui.world.soundOn}
+						onClick={(e) => {
+							setSound(!sound);
+							e.currentTarget.blur();
+						}}>
+						{sound ? <FaVolumeUp aria-hidden /> : <FaVolumeMute aria-hidden />}
+					</button>
+				)}
+				<LanguageToggle />
+				<Link to="/simple" className="world-simple-btn" aria-label={ui.world.viewSimple}>
+					<span className="world-simple-long">{ui.world.viewSimple}</span>
+					<span className="world-simple-short" aria-hidden>
+						{ui.world.viewSimpleShort}
+					</span>
+					<FaArrowRight aria-hidden />
+				</Link>
+			</div>
+
+			{webgl && quality.touch && !overview && (
+				<>
+					<Joystick
+						id={JOYSTICK_ID}
+						joystickWrapperStyle={{
+							left: "max(8px, env(safe-area-inset-left))",
+							bottom: "max(8px, env(safe-area-inset-bottom))",
+						}}
+						joystickBaseStyle={{ background: "rgba(3, 5, 15, 0.35)", border: "2px solid rgba(34, 211, 238, 0.6)" }}
+						joystickKnobStyle={{ background: "rgba(34, 211, 238, 0.75)" }}
+					/>
+					<VirtualButton
+						id={JUMP_BUTTON_ID}
+						label={driving ? ui.world.brake : ui.world.jump}
+						buttonWrapperStyle={{
+							right: "max(28px, env(safe-area-inset-right))",
+							bottom: "max(56px, env(safe-area-inset-bottom))",
+							width: "72px",
+							height: "72px",
+							background: "rgba(3, 5, 15, 0.35)",
+							border: "2px solid rgba(34, 211, 238, 0.6)",
+						}}
+						buttonCapStyle={{ width: "54px", height: "54px", background: "rgba(34, 211, 238, 0.25)", color: "#e6fbff" }}
+					/>
+				</>
+			)}
+
+			{webgl && nearTerminal && !openTerminal && !overview && (
+				<div className="world-prompt" role="status">
+					{quality.touch ? (
+						<button type="button" onClick={() => useWorld.getState().setOpenTerminal(nearTerminal)}>
+							{ui.world.openTerminal}
+						</button>
+					) : (
+						<span>
+							<kbd>E</kbd> {ui.world.pressE}
+						</span>
+					)}
+				</div>
+			)}
+
+			{unlockedNote && (
+				<div className="world-toast" role="status" key={unlockedNote}>
+					<span>{ui.world.zoneUnlocked}</span>
+					<strong>{zoneSummary(unlockedNote, lang, ui)?.title ?? unlockedNote}</strong>
+				</div>
+			)}
+
+			<HoloTerminal />
+
+			{webgl && !overview && (
+				<p className={`world-hint${quality.touch ? " world-hint--touch" : ""}`}>
+					{driving
+						? quality.touch
+							? ui.world.hintCarTouch
+							: ui.world.hintCar
+						: quality.touch
+							? ui.world.hintTouch
+							: ui.world.hintControls}
+				</p>
+			)}
+
+			{webgl && !loaderGone && <WorldLoader ready={ready} leaving={entered} onEnter={() => useWorld.getState().enter()} />}
+
+			{/* Physics debug panel: development only, and only with ?debug in the URL */}
+			<Leva hidden={!LEVA_VISIBLE} collapsed titleBar={{ position: { x: 0, y: 64 } }} />
+		</main>
+	);
+};
+
+export default World;

@@ -1,22 +1,20 @@
 // Header.tsx
 import React, { useState, useEffect } from "react";
-import { FaBars, FaTimes, FaGithub } from "react-icons/fa";
+import { FaBars, FaTimes, FaGithub, FaMountain } from "react-icons/fa";
+import { Link } from "react-router-dom";
+import LanguageToggle from "./LanguageToggle";
+import { profile, SECTIONS } from "../data/profile";
+import { useLang } from "../i18n/LanguageContext";
+import { WORLD_ENABLED } from "../config";
 import "./css/header.css";
 
 interface HeaderProps {
   setCurrentSection: (section: string) => void;
 }
 
-const navItems = [
-  { id: "hero", label: "Home" },
-  { id: "skills", label: "Skills" },
-  { id: "experience", label: "Experience" },
-  { id: "projects", label: "Projects" },
-  { id: "education", label: "Education" },
-  { id: "contact", label: "Contact" },
-];
-
 const Header: React.FC<HeaderProps> = ({ setCurrentSection }) => {
+  const { ui } = useLang();
+  const navItems = SECTIONS.map((id) => ({ id, label: ui.nav[id] }));
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("hero");
   const [scrolled, setScrolled] = useState(false);
@@ -72,8 +70,17 @@ const Header: React.FC<HeaderProps> = ({ setCurrentSection }) => {
 
           {/* Right side */}
           <div className="header-right">
+            <LanguageToggle />
+
+            {WORLD_ENABLED && (
+              <Link to="/" className="header-github-btn header-world-btn" title={ui.header.explore3d}>
+                <FaMountain />
+                <span className="github-btn-text">3D</span>
+              </Link>
+            )}
+
             <a
-              href="https://github.com/angeldevmobile"
+              href={profile.links.github}
               target="_blank"
               rel="noopener noreferrer"
               className="header-github-btn"
@@ -86,7 +93,7 @@ const Header: React.FC<HeaderProps> = ({ setCurrentSection }) => {
             <button
               className={`header-mobile-toggle ${menuOpen ? "toggle-active" : ""}`}
               onClick={() => setMenuOpen(!menuOpen)}
-              aria-label="Toggle menu"
+              aria-label={ui.header.toggleMenu}
             >
               {menuOpen ? <FaTimes /> : <FaBars />}
             </button>
@@ -113,7 +120,7 @@ const Header: React.FC<HeaderProps> = ({ setCurrentSection }) => {
           <button
             className="mobile-close-btn"
             onClick={() => setMenuOpen(false)}
-            aria-label="Close menu"
+            aria-label={ui.header.closeMenu}
           >
             <FaTimes />
           </button>
@@ -135,16 +142,23 @@ const Header: React.FC<HeaderProps> = ({ setCurrentSection }) => {
         </div>
 
         <div className="mobile-menu-footer">
+          <LanguageToggle className="lang-toggle--wide" />
+          {WORLD_ENABLED && (
+            <Link to="/" className="mobile-github-btn">
+              <FaMountain />
+              {ui.header.explore3d}
+            </Link>
+          )}
           <a
-            href="https://github.com/angeldevmobile"
+            href={profile.links.github}
             target="_blank"
             rel="noopener noreferrer"
             className="mobile-github-btn"
           >
             <FaGithub />
-            View GitHub Profile
+            {ui.header.viewGithub}
           </a>
-          <p className="mobile-footer-text">© 2026 Angel Zapata</p>
+          <p className="mobile-footer-text">© {new Date().getFullYear()} {profile.fullName}</p>
         </div>
       </nav>
     </>

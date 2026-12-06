@@ -1,0 +1,94 @@
+import { create } from "zustand";
+
+/*
+ * World state shared by the 3D scene and the DOM overlay (the terminal,
+ * prompts and buttons live outside the canvas).
+ */
+
+const DAY_KEY = "worldTime";
+const SOUND_KEY = "worldSound";
+
+interface WorldState {
+	/** The scene has rendered its first frames (the loading screen can offer "Explore") */
+	ready: boolean;
+	setReady: () => void;
+	/** The visitor pressed "Explore": the loading screen is gone and sound may start */
+	entered: boolean;
+	enter: () => void;
+
+	/** Sound on or off, as chosen by the visitor (on by default) */
+	sound: boolean;
+	setSound: (sound: boolean) => void;
+
+	/** Day or night, as chosen by the visitor */
+	day: boolean;
+	setDay: (day: boolean) => void;
+
+	/** Zones whose barrier has already dissolved */
+	unlocked: Record<string, true>;
+	unlock: (zoneId: string) => void;
+
+	/** Terminal the explorer is standing next to (shows the "open" prompt) */
+	nearTerminal: string | null;
+	setNearTerminal: (zoneId: string | null) => void;
+
+	/** Zones whose terminal has been opened: their constellation lights up */
+	visited: Record<string, true>;
+
+	/** Terminal currently open: camera goes cinematic, controls pause */
+	openTerminal: string | null;
+	setOpenTerminal: (zoneId: string | null) => void;
+
+	/** Map view: the camera rises over the whole range, controls pause */
+	overview: boolean;
+	setOverview: (overview: boolean) => void;
+}
+
+export const useWorld = create<WorldState>((set) => ({
+	ready: false,
+	setReady: () => set((s) => (s.ready ? s : { ready: true })),
+	entered: false,
+	enter: () => set({ entered: true }),
+
+	sound: typeof localStorage === "undefined" || localStorage.getItem(SOUND_KEY) !== "off",
+	setSound: (sound) => {
+		localStorage.setItem(SOUND_KEY, sound ? "on" : "off");
+		set({ sound });
+	},
+
+	day: typeof localStorage !== "undefined" && localStorage.getItem(DAY_KEY) === "day",
+	setDay: (day) => {
+		localStorage.setItem(DAY_KEY, day ? "day" : "night");
+		set({ day });
+	},
+
+	unlocked: {},
+	unlock: (zoneId) => set((s) => (s.unlocked[zoneId] ? s : { unlocked: { ...s.unlocked, [zoneId]: true } })),
+
+	nearTerminal: null,
+	setNearTerminal: (zoneId) => set((s) => (s.nearTerminal === zoneId ? s : { nearTerminal: zoneId })),
+
+	openTerminal: null,
+	visited: {},
+	setOpenTerminal: (zoneId) =>
+		set((s) => ({
+			openTerminal: zoneId,
+			visited: zoneId && !s.visited[zoneId] ? { ...s.visited, [zoneId]: true } : s.visited,
+		})),
+
+	overview: false,
+	// Opening the map closes any terminal: the camera goes straight up from its shot
+	setOverview: (overview) => set(overview ? { overview, openTerminal: null } : { overview }),
+}));
+
+/**
+ * 0 = night, 1 = day, eased every frame towards the chosen mode. A plain
+ * mutable value (not React state) because materials read it in useFrame.
+ */
+export const dayBlend = { value: useWorld.getState().day ? 1 : 0 };
+
+/** Explorer input is ignored while reading a terminal or looking at the map */
+export const isPaused = (s: Pick<WorldState, "openTerminal" | "overview">) => s.openTerminal !== null || s.overview;
+
+/** 0 = exploring, 1 = map view, eased like dayBlend (thins the fog, widens fades) */
+export const viewBlend = { value: 0 };
