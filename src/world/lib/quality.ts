@@ -14,12 +14,14 @@ export interface Quality {
 	barrierParticles: number;
 	/** Data fish in the lake */
 	fish: number;
+	/** Every robot; false leaves out the ones marked extra */
+	npcExtras: boolean;
 	/** Touch device: show the joystick and jump button */
 	touch: boolean;
 }
 
-const HIGH: Omit<Quality, "touch"> = { tier: "high", dpr: [1, 2], antialias: true, terrainSegments: 170, stars: 5000, grass: 60000, fireflies: 260, barrierParticles: 1400, fish: 48 };
-const LOW: Omit<Quality, "touch"> = { tier: "low", dpr: [1, 1.5], antialias: false, terrainSegments: 110, stars: 1800, grass: 22000, fireflies: 120, barrierParticles: 500, fish: 24 };
+const HIGH: Omit<Quality, "touch"> = { tier: "high", dpr: [1, 2], antialias: true, terrainSegments: 170, stars: 5000, grass: 60000, fireflies: 260, barrierParticles: 1400, fish: 48, npcExtras: true };
+const LOW: Omit<Quality, "touch"> = { tier: "low", dpr: [1, 1.5], antialias: false, terrainSegments: 110, stars: 1800, grass: 22000, fireflies: 120, barrierParticles: 500, fish: 24, npcExtras: false };
 
 let detected: Quality | null = null;
 

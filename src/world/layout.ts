@@ -2,7 +2,7 @@ import { pathX, zonePeaks } from "./lib/terrain";
 import { surfaceHeightFn } from "./lib/surface";
 import { zones, type ZoneKind } from "./zones";
 import { CLEARINGS, TRAILS, type TrailId } from "./lib/trails";
-import { LAKE_TERMINAL, PIER, inLake, onPier } from "./lib/lake";
+import { LAKE, LAKE_TERMINAL, PIER, inLake, onPier } from "./lib/lake";
 
 /*
  * Where the town, the signs and the characters go. Everything is placed
@@ -47,14 +47,30 @@ export interface Sign extends Placed {
 	lines?: SignLine[];
 }
 
-export type NpcKind = "waver" | "walker" | "drone";
+export type NpcKind = "waver" | "walker" | "drone" | "guard" | "tech" | "fisher" | "pet" | "chat";
+export type Gear = "helmet" | "pack" | "lantern" | "visor" | "antenna";
 export interface Npc {
 	kind: NpcKind;
-	/** Patrol from a to b (walker), stand at a (waver), circle around a (drone) */
+	/**
+	 * Stand at a (waver, fisher), patrol a→b or along `route` (walker), circle
+	 * round a (drone), guard a then step to b (guard), work at a and fetch from
+	 * b (tech), live at a (pet), huddle round a (chat)
+	 */
 	a: { x: number; z: number };
 	b?: { x: number; z: number };
+	route?: { x: number; z: number }[];
+	/** Resting yaw */
+	face?: number;
+	/** The barrier a guard watches */
+	zoneId?: string;
+	/** Bots in a chat group */
+	count?: number;
 	tint: string;
 	seed: number;
+	scale?: number;
+	gear?: Gear[];
+	/** Left out on low quality */
+	extra?: boolean;
 }
 
 /*
@@ -187,6 +203,99 @@ const shotFor = (terminal: Placed, surface: (x: number, z: number) => number, fl
 	return { from, to };
 };
 
+/** A stretch of a trail, between two fractions of its length */
+const trailStretch = (id: TrailId, from: number, to: number) => {
+	const trail = TRAILS.find((t) => t.id === id)!;
+	return trail.points.filter((p) => p.s >= trail.length * from && p.s <= trail.length * to).map(({ x, z }) => ({ x, z }));
+};
+
+const aroundLake = (angle: number, r: number) => ({ x: LAKE.x + Math.cos(angle) * r, z: LAKE.z + Math.sin(angle) * r });
+
+/*
+ * The robots. Walkers keep between barriers (they would walk through them);
+ * the guards stand on the explorer's side of a barrier, 2.5 m before it.
+ */
+const placeNpcs = (stations: Station[]): Npc[] => {
+	const npcs: Npc[] = [
+		// Town
+		{ kind: "waver", a: at(183.5, -1, 6.6), tint: "#8b9bc0", seed: 1, gear: ["antenna"] },
+		{ kind: "walker", a: at(173, -1, 7.5), b: at(156, -1, 7.5), tint: "#a3b0cf", seed: 2, gear: ["pack"] },
+		{ kind: "walker", a: at(143, 1, 5.4), b: at(172, 1, 5.4), tint: "#6f7fa6", seed: 3, scale: 1.1, gear: ["helmet"] },
+		{ kind: "chat", a: at(146, -1, 6.2), count: 3, tint: "", seed: 1.3 },
+		{ kind: "pet", a: at(178, 1, 6.4), tint: "#7dd3c0", seed: 7, gear: ["antenna"] },
+		{ kind: "drone", a: at(160, 1, 16), tint: "#cbd5e1", seed: 5 },
+		// Up the valley
+		{ kind: "walker", a: at(64, -1, 5.2), b: at(44, -1, 5.2), tint: "#c4b5fd", seed: 8, gear: ["lantern"], scale: 0.92, extra: true },
+		{ kind: "walker", a: at(28, 1, 5.4), b: at(6, 1, 5.4), tint: "#8b9bc0", seed: 4, gear: ["visor"] },
+		{ kind: "chat", a: at(-62, 1, 6.6), count: 2, tint: "", seed: 2.6, extra: true },
+		{ kind: "walker", a: at(-82, -1, 5.4), b: at(-104, -1, 5.4), tint: "#f0abfc", seed: 9, gear: ["pack", "lantern"], extra: true },
+		{ kind: "drone", a: at(-28, 1, 14), tint: "#cbd5e1", seed: 6 },
+		// Trails
+		{ kind: "walker", a: { x: 0, z: 0 }, route: trailStretch("lake", 0.18, 0.6), tint: "#7dd3c0", seed: 10, gear: ["pack", "antenna"] },
+		{ kind: "walker", a: { x: 0, z: 0 }, route: trailStretch("core", 0.2, 0.62), tint: "#a3b0cf", seed: 11, gear: ["visor"] },
+		{ kind: "walker", a: { x: 0, z: 0 }, route: trailStretch("west", 0.15, 0.45), tint: "#c4b5fd", seed: 12, gear: ["lantern", "helmet"], extra: true },
+		// The lake: fishers on the shore, a huddle by the trail's arrival, a pet, a drone
+		...[0.62, 2.35, -1.25].map(
+			(angle, i): Npc => ({
+				kind: "fisher",
+				a: aroundLake(angle, 15.2),
+				tint: ["#8b9bc0", "#7dd3c0", "#c4b5fd"][i],
+				seed: 13 + i,
+				gear: [["helmet"], ["lantern"], ["pack"]][i] as Gear[],
+				extra: i === 2,
+			}),
+		),
+		{ kind: "chat", a: aroundLake(2.55, 26.5), count: 3, tint: "", seed: 3.9 },
+		{ kind: "pet", a: aroundLake(-0.5, 26), tint: "#f0abfc", seed: 16, extra: true },
+		{ kind: "drone", a: { x: LAKE.x, z: LAKE.z }, tint: "#cbd5e1", seed: 17, extra: true },
+	];
+
+	// Guards at four barriers, on the side away from the zone
+	const GUARDED: { zoneId: string; gear: Gear[]; extra?: boolean }[] = [
+		{ zoneId: "smartremote", gear: ["helmet", "visor"] },
+		{ zoneId: "seam", gear: ["helmet"], extra: true },
+		{ zoneId: "flux", gear: ["helmet", "antenna"] },
+		{ zoneId: "contact", gear: ["helmet", "lantern"], extra: true },
+	];
+	GUARDED.forEach(({ zoneId, gear, extra }, i) => {
+		const st = stations.find((s) => s.zoneId === zoneId);
+		const zone = zonePeaks.find((z) => z.id === zoneId);
+		if (!st?.barrier || !zone) return;
+		const side = -zone.side || 1;
+		const z = st.barrier.z + 2.5;
+		const a = at(z, side, 3.2);
+		npcs.push({
+			kind: "guard",
+			a,
+			b: at(z + 0.8, side, 6.6),
+			face: faceTowards(a.x, a.z, pathX(z + 10), z + 10),
+			zoneId,
+			tint: "#5b6b94",
+			seed: 20 + i,
+			scale: 1.12,
+			gear,
+			extra,
+		});
+	});
+
+	// Technicians beside three terminals, with a stack of data boxes behind them
+	const TECHS: { zoneId: string; tint: string; gear: Gear[]; extra?: boolean }[] = [
+		{ zoneId: "education", tint: "#a3b0cf", gear: ["visor", "pack"] },
+		{ zoneId: "seam", tint: "#7dd3c0", gear: ["helmet"] },
+		{ zoneId: "contact", tint: "#c4b5fd", gear: ["antenna"], extra: true },
+	];
+	TECHS.forEach(({ zoneId, tint, gear, extra }, i) => {
+		const st = stations.find((s) => s.zoneId === zoneId);
+		const zone = zonePeaks.find((z) => z.id === zoneId);
+		if (!st || !zone) return;
+		const t = st.terminal;
+		const a = at(t.z + 1.3, zone.side, 6.5);
+		npcs.push({ kind: "tech", a, b: at(t.z + 4.5, zone.side, 8.8), face: faceTowards(a.x, a.z, t.x, t.z), tint, seed: 30 + i, gear, extra });
+	});
+
+	return npcs;
+};
+
 const cache = new Map<number, ReturnType<typeof build>>();
 
 const build = (segments: number) => {
@@ -221,15 +330,6 @@ const build = (segments: number) => {
 		signs.push({ ...place(surface, x, z, 0.3, 0.3, rotY), kind: "junction", lines });
 	}
 
-	const npcs: Npc[] = [
-		{ kind: "waver", a: at(183.5, -1, 6.6), tint: "#8b9bc0", seed: 1 },
-		{ kind: "walker", a: at(173, -1, 7.5), b: at(156, -1, 7.5), tint: "#a3b0cf", seed: 2 },
-		{ kind: "walker", a: at(143, 1, 5.4), b: at(172, 1, 5.4), tint: "#6f7fa6", seed: 3 },
-		{ kind: "walker", a: at(28, 1, 5.4), b: at(6, 1, 5.4), tint: "#8b9bc0", seed: 4 },
-		{ kind: "drone", a: at(160, 1, 16), tint: "#cbd5e1", seed: 5 },
-		{ kind: "drone", a: at(-28, 1, 14), tint: "#cbd5e1", seed: 6 },
-	];
-
 	const stations: Station[] = STATION_DEFS.map(({ zoneId: id, barrier: hasBarrier }) => {
 		const zone = zonePeaks.find((zz) => zz.id === id)!;
 		const kind = zones.find((zz) => zz.id === id)!.kind;
@@ -256,6 +356,8 @@ const build = (segments: number) => {
 		};
 	});
 
+	const npcs = placeNpcs(stations);
+
 	// The lake's stats terminal stands on the end of the pier, facing the shore
 	const lakeTerminal: Placed = {
 		x: LAKE_TERMINAL.x,
@@ -271,6 +373,20 @@ const build = (segments: number) => {
 	const clearings = [
 		...buildings.map((b) => ({ x: b.x, z: b.z, r: Math.max(b.hw, b.hd) + 0.8 })),
 		...stations.map((st) => ({ x: st.terminal.x, z: st.terminal.z, r: 1.6 })),
+		// Where robots stand and work, so the grass doesn't swallow them
+		...npcs.flatMap((n) => {
+			if (n.kind === "chat") return [{ ...n.a, r: 2 }];
+			if (n.kind === "waver") return [{ ...n.a, r: 1 }];
+			if ((n.kind === "tech" || n.kind === "guard") && n.b) {
+				const b = n.b;
+				// A corridor from a to b (and on to the tech's box stack)
+				return Array.from({ length: 6 }, (_, i) => {
+					const k = i / 4;
+					return { x: n.a.x + (b.x - n.a.x) * k, z: n.a.z + (b.z - n.a.z) * k, r: 1.1 };
+				});
+			}
+			return [];
+		}),
 	];
 
 	/** True where grass (or anything else) should not grow */
