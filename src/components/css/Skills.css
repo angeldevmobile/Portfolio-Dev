@@ -729,6 +729,8 @@
 
 .interests-emoji {
   font-size: 24px;
+  color: #fbbf24;
+  flex: none;
 }
 
 .interests-grid {
@@ -765,24 +767,15 @@
   box-shadow: 0 8px 20px color-mix(in srgb, var(--int-color) 15%, transparent);
 }
 
-.interest-emoji {
+/* The chip's only icon now (the emoji next to it is gone) */
+.interest-icon {
   font-size: 18px;
+  display: flex;
   transition: transform 0.3s ease;
 }
 
-.interest-chip:hover .interest-emoji {
-  transform: scale(1.3) rotate(10deg);
-}
-
-.interest-icon {
-  font-size: 16px;
-  display: flex;
-  opacity: 0.7;
-  transition: opacity 0.3s ease;
-}
-
 .interest-chip:hover .interest-icon {
-  opacity: 1;
+  transform: scale(1.25) rotate(10deg);
 }
 
 .interest-name {

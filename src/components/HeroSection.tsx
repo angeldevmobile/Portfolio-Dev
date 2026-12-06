@@ -7,7 +7,9 @@ import {
 	FaRocket,
 	FaCode,
 	FaGraduationCap,
+	FaBolt,
 } from "react-icons/fa";
+import { MdWavingHand } from "react-icons/md";
 import { SiProducthunt } from "react-icons/si";
 import profilePic from "../assets/perfil-github.png";
 import {
@@ -567,7 +569,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 					{/* Text */}
 					<div className="hero-text">
 						<div className="hero-name-badge">
-							<span className="hero-badge-wave">👋</span>
+							<MdWavingHand className="hero-badge-wave" aria-hidden />
 							{ui.hero.hi}
 						</div>
 
@@ -683,7 +685,9 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 				<div className="hero-journey-bg" />
 
 				<div className="hero-journey-header">
-					<span className="hero-journey-badge">{ui.hero.journeyBadge}</span>
+					<span className="hero-journey-badge">
+						<FaRocket aria-hidden /> {ui.hero.journeyBadge}
+					</span>
 					<h2 className="hero-journey-title">
 						{ui.hero.journeyTitle.pre}{" "}
 						<span className="hero-name-gradient">{ui.hero.journeyTitle.grad}</span>
@@ -727,7 +731,9 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 				ref={projectsRef}
 				className={`hero-projects ${projectsVisible ? "visible" : ""}`}>
 				<div className="hero-projects-header">
-					<span className="hero-journey-badge">{ui.hero.flagshipBadge}</span>
+					<span className="hero-journey-badge">
+						<FaBolt aria-hidden /> {ui.hero.flagshipBadge}
+					</span>
 					<h2 className="hero-journey-title">
 						{ui.hero.flagshipTitle.pre}{" "}
 						<span className="hero-name-gradient">{ui.hero.flagshipTitle.grad}</span>

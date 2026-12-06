@@ -207,10 +207,10 @@ export const softSkills: SoftSkill[] = [
 ];
 
 export const interests: Interest[] = [
-	{ name: { en: "Football", es: "Fútbol" }, icon: FaFutbol, color: "#22c55e", emoji: "⚽" },
-	{ name: { en: "AI Models", es: "Modelos de IA" }, icon: FaBrain, color: "#a855f7", emoji: "🤖" },
-	{ name: { en: "Gaming", es: "Videojuegos" }, icon: FaGamepad, color: "#3b82f6", emoji: "🎮" },
-	{ name: { en: "Open Source", es: "Open Source" }, icon: FaGithub, color: "#ffffff", emoji: "💻" },
-	{ name: { en: "Language Design", es: "Diseño de lenguajes" }, icon: FaRocket, color: "#ec4899", emoji: "🚀" },
-	{ name: { en: "Tech News", es: "Noticias tech" }, icon: FaLightbulb, color: "#f59e0b", emoji: "📰" },
+	{ name: { en: "Football", es: "Fútbol" }, icon: FaFutbol, color: "#22c55e" },
+	{ name: { en: "AI Models", es: "Modelos de IA" }, icon: FaBrain, color: "#a855f7" },
+	{ name: { en: "Gaming", es: "Videojuegos" }, icon: FaGamepad, color: "#3b82f6" },
+	{ name: { en: "Open Source", es: "Open Source" }, icon: FaGithub, color: "#ffffff" },
+	{ name: { en: "Language Design", es: "Diseño de lenguajes" }, icon: FaRocket, color: "#ec4899" },
+	{ name: { en: "Tech News", es: "Noticias tech" }, icon: FaLightbulb, color: "#f59e0b" },
 ];

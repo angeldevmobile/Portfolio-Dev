@@ -103,7 +103,6 @@ export interface Interest {
 	name: L;
 	icon: IconType;
 	color: string;
-	emoji: string;
 }
 
 /* ── Education ── */

@@ -9,6 +9,7 @@ import {
 import { projects } from "../data/projects";
 import type { SoftSkill } from "../data/types";
 import { useLang } from "../i18n/LanguageContext";
+import { HiSparkles } from "react-icons/hi";
 import "./css/Skills.css";
 
 /* ═══════════════════════════════════════════
@@ -347,7 +348,7 @@ const Skills: React.FC = () => {
       <div ref={interestsRef} className={`interests-section ${interestsVisible ? 'visible' : ''}`}>
         <div className="interests-header">
           <h3 className="interests-title">
-            <span className="interests-emoji">✨</span>
+            <HiSparkles className="interests-emoji" aria-hidden />
             {ui.skills.interests}
           </h3>
         </div>
@@ -364,7 +365,6 @@ const Skills: React.FC = () => {
                 '--int-color': interest.color,
               } as React.CSSProperties}
             >
-              <span className="interest-emoji">{interest.emoji}</span>
               <span className="interest-icon" style={{ color: interest.color }}>
                 <InterestIcon />
               </span>
