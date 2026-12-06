@@ -44,5 +44,16 @@
 	"core": {
 		"es": "El núcleo de IA. Cada constelación que enciendes lo entrena un poco más.",
 		"en": "The AI core. Every constellation you light trains it a little more."
+	},
+	"fragment": {
+		"es": "Un fragmento de datos. Hay diez escondidos por el mundo.",
+		"en": "A data fragment. There are ten hidden around the world."
+	},
+	"allFragments": {
+		"es": "¡Los encontraste todos! Mira, ahora brillo en dorado.",
+		"en": "You found them all! Look, now I shine in gold.",
+		"speak": {
+			"es": "Los encontraste todos. ¡Mira, ahora brillo en dorado!"
+		}
 	}
 }

@@ -6,6 +6,7 @@ import type { Followable } from "../CameraRig";
 import { PALETTE } from "../palette";
 import { useWorld } from "../state";
 import { LAKE, inLake, onPier } from "../lib/lake";
+import { greet } from "../audio/sound";
 
 /*
  * The robots who live here: little service bots (smaller than the explorer)
@@ -235,13 +236,21 @@ const wave = (refs: BotRefs, t: number) => {
 /* ---------- Kinds ---------- */
 
 /** Stands by the path and waves at whoever arrives */
-const Waver: React.FC<Props> = ({ npc, surface }) => {
+const Waver: React.FC<Props> = ({ npc, surface, follow }) => {
 	const refs = useBotRefs();
 	const group = useRef<THREE.Group>(null);
 	const y = surface(npc.a.x, npc.a.z);
+	const greeted = useRef(false);
 	useFrame(({ clock, camera }) => {
 		if (!group.current || !near(group.current, camera)) return;
 		const t = clock.elapsedTime;
+		// Says hello as the explorer arrives (again only after they've walked off)
+		const p = follow.current?.currPos;
+		const d = p ? Math.hypot(p.x - npc.a.x, p.z - npc.a.z) : 1e4;
+		if (d < 7 && !greeted.current) {
+			greeted.current = true;
+			greet(npc.seed, d);
+		} else if (d > 14) greeted.current = false;
 		// Waves in bursts
 		const waving = Math.sin(t * 0.8 + npc.seed) > -0.2;
 		if (refs.armR.current) refs.armR.current.rotation.z = waving ? 2.4 + Math.sin(t * 9) * 0.45 : 0.15;
@@ -286,7 +295,10 @@ const Walker: React.FC<Props> = ({ npc, surface, follow }) => {
 		const close = dx * dx + dz * dz < range * range;
 
 		// On first notice, pick the side away from the explorer
-		if (close && st.hold <= 0) st.side = dx * st.px + dz * st.pz > 0 ? -1 : 1;
+		if (close && st.hold <= 0) {
+			st.side = dx * st.px + dz * st.pz > 0 ? -1 : 1;
+			greet(npc.seed, Math.hypot(dx, dz));
+		}
 		st.hold = close ? 1.6 : st.hold - dt;
 		const reacting = st.hold > 0;
 		st.aside = THREE.MathUtils.damp(st.aside, reacting ? 1 : 0, 4, dt);
@@ -342,7 +354,12 @@ const Guard: React.FC<Props> = ({ npc, surface, follow }) => {
 		if (!g) return;
 		const dt = Math.min(delta, 0.1);
 		const unlocked = !!useWorld.getState().unlocked[npc.zoneId ?? ""];
-		if (unlocked) st.open = Math.min(1, st.open + dt / 2.4);
+		if (unlocked && st.open < 1) {
+			st.open = Math.min(1, st.open + dt / 2.4);
+			// Steps aside, then waves the explorer through
+			const p = follow.current?.currPos;
+			if (st.open === 1 && p) greet(npc.seed, Math.hypot(p.x - b.x, p.z - b.z));
+		}
 		const k = ease(st.open);
 		const x = npc.a.x + (b.x - npc.a.x) * k;
 		const z = npc.a.z + (b.z - npc.a.z) * k;
@@ -631,7 +648,10 @@ const Pet: React.FC<Props> = ({ npc, surface, follow }) => {
 			// Small loops round home
 			tx = npc.a.x + Math.cos(time * 0.35 + npc.seed) * 1.3;
 			tz = npc.a.z + Math.sin(time * 0.5 + npc.seed) * 1.3;
-			if (dp < PET_NOTICE && st.cool <= 0) [st.mode, st.timer] = [1, PET_FOLLOW];
+			if (dp < PET_NOTICE && st.cool <= 0) {
+				[st.mode, st.timer] = [1, PET_FOLLOW];
+				greet(npc.seed + 2, dp);
+			}
 		} else if (st.mode === 1) {
 			st.timer -= dt;
 			tx = p ? p.x - (dpx / (dp || 1)) * 1.9 : st.x;
@@ -681,8 +701,22 @@ const Pet: React.FC<Props> = ({ npc, surface, follow }) => {
 
 /* ---------- Chatting groups ---------- */
 
-const ICONS = ["💡", "📊", "⚡", "🤖", "💬"];
-const WAVE_ICON = "👋";
+/*
+ * Bubble icons as SVG path data (24×24, stroked), drawn onto the bubble's
+ * canvas with Path2D. Shapes after Lucide (ISC licence): lightbulb, chart,
+ * zap, bot, message, hand.
+ */
+const ICON_PATHS: Record<string, string> = {
+	idea: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5 M9 18h6 M10 22h4",
+	chart: "M3 3v16a2 2 0 0 0 2 2h16 M18 17V9 M13 17V5 M8 17v-3",
+	spark: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
+	bot: "M12 8V4H8 M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z M2 14h2 M20 14h2 M15 13v2 M9 13v2",
+	talk: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z M8 12h.01 M12 12h.01 M16 12h.01",
+	hello:
+		"M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2 M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2 M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8 M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15",
+};
+const ICONS = ["idea", "chart", "spark", "bot", "talk"];
+const WAVE_ICON = "hello";
 const iconTextures = new Map<string, THREE.CanvasTexture>();
 const iconTexture = (icon: string) => {
 	let tex = iconTextures.get(icon);
@@ -700,10 +734,16 @@ const iconTexture = (icon: string) => {
 	ctx.lineTo(76, 100);
 	ctx.fill();
 	ctx.stroke();
-	ctx.font = "56px 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif";
-	ctx.textAlign = "center";
-	ctx.textBaseline = "middle";
-	ctx.fillText(icon, 64, 56);
+	// The 24-unit icon, scaled into the bubble's middle
+	ctx.save();
+	ctx.translate(64 - 30, 54 - 30);
+	ctx.scale(2.5, 2.5);
+	ctx.strokeStyle = "#e6fbff";
+	ctx.lineWidth = 2;
+	ctx.lineCap = "round";
+	ctx.lineJoin = "round";
+	ctx.stroke(new Path2D(ICON_PATHS[icon]));
+	ctx.restore();
 	tex = new THREE.CanvasTexture(c);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	iconTextures.set(icon, tex);
@@ -792,7 +832,10 @@ const Chat: React.FC<Props> = ({ npc, surface, follow }) => {
 		if (!g || !near(g, camera)) return;
 		const time = clock.elapsedTime;
 		const p = follow.current?.currPos;
-		shared.notice = !!p && Math.hypot(p.x - npc.a.x, p.z - npc.a.z) < 6;
+		const d = p ? Math.hypot(p.x - npc.a.x, p.z - npc.a.z) : 1e4;
+		const notice = d < 6;
+		if (notice && !shared.notice) greet(npc.seed * 3, d);
+		shared.notice = notice;
 		if (p) [shared.px, shared.pz] = [p.x, p.z];
 		const turnLen = 2.6;
 		const k = Math.floor((time + npc.seed * 3) / turnLen);

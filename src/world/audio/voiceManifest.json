@@ -20,6 +20,10 @@
 		"lake.es": 4.27,
 		"lake.en": 3.44,
 		"core.es": 4.47,
-		"core.en": 4.78
+		"core.en": 4.78,
+		"fragment.es": 3.39,
+		"fragment.en": 3.21,
+		"allFragments.es": 4.07,
+		"allFragments.en": 3.88
 	}
 }

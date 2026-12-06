@@ -14,9 +14,10 @@ import { detectQuality, hasWebGL } from "./lib/quality";
 import { JOYSTICK_ID, JUMP_BUTTON_ID, KEYBOARD_MAP } from "./controls";
 import HoloTerminal, { useTerminalKeys } from "./HoloTerminal";
 import VoiceCaption from "./audio/VoiceCaption";
-import { useWorld } from "./state";
+import { FRAGMENT_COUNT, useWorld } from "./state";
 import { zoneSummary } from "./zoneInfo";
 import { STATION_ZONES } from "./layout";
+import { CrystalIcon, SparkIcon } from "./icons";
 import "./world.css";
 
 const LEVA_VISIBLE = import.meta.env.DEV && new URLSearchParams(window.location.search).has("debug");
@@ -36,6 +37,7 @@ const World: React.FC = () => {
 	const nearTerminal = useWorld((s) => s.nearTerminal);
 	const openTerminal = useWorld((s) => s.openTerminal);
 	const visitedCount = useWorld((s) => STATION_ZONES.filter((id) => s.visited[id]).length);
+	const fragmentCount = useWorld((s) => Object.keys(s.fragments).length);
 	const sound = useWorld((s) => s.sound);
 	const setSound = useWorld((s) => s.setSound);
 	const ready = useWorld((s) => s.ready);
@@ -83,6 +85,22 @@ const World: React.FC = () => {
 		return () => window.clearTimeout(t);
 	}, [unlockedNote]);
 
+	// "Data fragment 3 / 10" for a moment after each pickup
+	const [fragmentNote, setFragmentNote] = useState<number | null>(null);
+	useEffect(
+		() =>
+			useWorld.subscribe((s, prev) => {
+				const n = Object.keys(s.fragments).length;
+				if (n > Object.keys(prev.fragments).length) setFragmentNote(n);
+			}),
+		[],
+	);
+	useEffect(() => {
+		if (fragmentNote === null) return;
+		const t = window.setTimeout(() => setFragmentNote(null), fragmentNote === FRAGMENT_COUNT ? 4500 : 2600);
+		return () => window.clearTimeout(t);
+	}, [fragmentNote]);
+
 	// Placeholder until the camera rig takes over on the first frame
 	const cameraPosition = useMemo<[number, number, number]>(
 		() => [SPAWN.x, heightAt(SPAWN.x, SPAWN.z) + 6, SPAWN.z + 11],
@@ -123,13 +141,17 @@ const World: React.FC = () => {
 			{webgl && (
 				<div className="world-hud-left">
 					<div className="world-progress" aria-live="polite">
-						<span className="world-progress-star" aria-hidden>
-							✦
-						</span>
+						<SparkIcon className="world-progress-star" />
 						<strong>
 							{visitedCount} / {STATION_ZONES.length}
 						</strong>
 						<span className="world-progress-label">{ui.world.constellations}</span>
+					</div>
+					<div className="world-progress world-progress--fragments" aria-live="polite" aria-label={`${ui.world.fragments}: ${fragmentCount} / ${FRAGMENT_COUNT}`} title={ui.world.fragments}>
+						<CrystalIcon className="world-progress-star" />
+						<strong>
+							{fragmentCount} / {FRAGMENT_COUNT}
+						</strong>
 					</div>
 					<button
 						type="button"
@@ -261,6 +283,15 @@ const World: React.FC = () => {
 				<div className="world-toast" role="status" key={unlockedNote}>
 					<span>{ui.world.zoneUnlocked}</span>
 					<strong>{zoneSummary(unlockedNote, lang, ui)?.title ?? unlockedNote}</strong>
+				</div>
+			)}
+
+			{fragmentNote !== null && !unlockedNote && (
+				<div className={`world-toast${fragmentNote === FRAGMENT_COUNT ? " world-toast--gold" : ""}`} role="status" key={`f${fragmentNote}`}>
+					<span className="world-toast-line">
+						<CrystalIcon /> {ui.world.fragmentFound} · {fragmentNote} / {FRAGMENT_COUNT}
+					</span>
+					{fragmentNote === FRAGMENT_COUNT && <strong>{ui.world.goldUnlocked}</strong>}
 				</div>
 			)}
 

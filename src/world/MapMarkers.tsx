@@ -13,6 +13,7 @@ import { CLEARINGS, TRAILS, type ClearingId } from "./lib/trails";
 const BUILT: ClearingId[] = ["lake", "core"];
 import { useWorld } from "./state";
 import { zoneSummary } from "./zoneInfo";
+import { SparkIcon } from "./icons";
 
 /*
  * Map view labels: one over every zone's peak (locked, open or visited) and
@@ -58,7 +59,7 @@ const MapMarkers: React.FC<{ stations: Station[]; follow: React.RefObject<Follow
 						style={{ pointerEvents: "none" }}>
 						<div className={`map-label map-label--${s}`}>
 							<span className="map-label-icon" aria-hidden>
-								{s === "locked" ? <FaLock /> : s === "visited" ? <FaCheck /> : "✦"}
+								{s === "locked" ? <FaLock /> : s === "visited" ? <FaCheck /> : <SparkIcon />}
 							</span>
 							<span className="map-label-text">{title}</span>
 							<span className="sr-only">

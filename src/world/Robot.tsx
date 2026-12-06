@@ -1,8 +1,9 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { PALETTE } from "./palette";
+import { FRAGMENT_COUNT, useWorld } from "./state";
 
 /*
  * Placeholder explorer built from primitives until there's a real model.
@@ -25,6 +26,18 @@ const DIM = new THREE.Color(PALETTE.accent).multiplyScalar(0.12);
 
 /** Shared materials: one instance each, not one per mesh */
 const shellMat = new THREE.MeshStandardMaterial({ color: SHELL, flatShading: true, roughness: 0.45, metalness: 0.25 });
+/**
+ * The reward for finding every data fragment. Pale and only half metallic:
+ * on a deep, fully metallic gold the robot's own cyan light turns green.
+ */
+const GOLD = "#f0c67a";
+
+/** Same material, new values: no shader recompile */
+const paintShell = (gold: boolean) => {
+	shellMat.color.set(gold ? GOLD : SHELL);
+	shellMat.metalness = gold ? 0.45 : 0.25;
+	shellMat.roughness = gold ? 0.35 : 0.45;
+};
 const darkMat = new THREE.MeshStandardMaterial({ color: DARK, flatShading: true, roughness: 0.7, metalness: 0.1 });
 const screenMat = new THREE.MeshStandardMaterial({ color: SCREEN, roughness: 0.15, metalness: 0.6 });
 
@@ -38,6 +51,15 @@ const Robot: React.FC<RobotProps> = ({ bottom, speed }) => {
 	const tipR = useRef<THREE.MeshBasicMaterial>(null);
 	const leds = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
 	const ring = useRef<THREE.MeshBasicMaterial>(null);
+
+	// Golden once every fragment has been found
+	useEffect(() => {
+		const golden = (s: { fragments: Record<string, true> }) => Object.keys(s.fragments).length >= FRAGMENT_COUNT;
+		paintShell(golden(useWorld.getState()));
+		return useWorld.subscribe((s, prev) => {
+			if (golden(s) !== golden(prev)) paintShell(golden(s));
+		});
+	}, []);
 
 	// Blink schedule: a quick blink every 2.5–5.5 s, sometimes a double one
 	const nextBlink = useRef(2);

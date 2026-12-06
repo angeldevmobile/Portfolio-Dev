@@ -1184,3 +1184,32 @@
     font-size: 13.5px;
   }
 }
+
+/* Data fragments */
+.world-toast--gold {
+  border-color: rgba(232, 180, 74, 0.7);
+  box-shadow: 0 0 40px rgba(232, 180, 74, 0.35);
+  animation-duration: 4.5s;
+}
+
+.world-toast--gold span {
+  color: #fcd34d;
+}
+
+.world-progress-star {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.8));
+}
+
+.world-toast-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-label-icon svg {
+  width: 1em;
+  height: 1em;
+}

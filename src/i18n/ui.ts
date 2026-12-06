@@ -152,6 +152,9 @@ const en = {
 		pressE: "to open the terminal",
 		openTerminal: "Open terminal",
 		zoneUnlocked: "Zone unlocked",
+		fragments: "Data fragments",
+		fragmentFound: "Data fragment",
+		goldUnlocked: "Golden robot unlocked!",
 		terminal: {
 			online: "online",
 			close: "Close terminal",
@@ -384,6 +387,9 @@ const es: typeof en = {
 		pressE: "para abrir la terminal",
 		openTerminal: "Abrir terminal",
 		zoneUnlocked: "Zona desbloqueada",
+		fragments: "Fragmentos de datos",
+		fragmentFound: "Fragmento de datos",
+		goldUnlocked: "¡Robot dorado desbloqueado!",
 		terminal: {
 			online: "en línea",
 			close: "Cerrar terminal",

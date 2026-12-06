@@ -8,6 +8,9 @@ import { create } from "zustand";
 const DAY_KEY = "worldTime";
 const SOUND_KEY = "worldSound";
 
+/** Data fragments hidden in the world (layout.ts places them) */
+export const FRAGMENT_COUNT = 10;
+
 interface WorldState {
 	/** The scene has rendered its first frames (the loading screen can offer "Explore") */
 	ready: boolean;
@@ -42,6 +45,10 @@ interface WorldState {
 	/** Trails walked at least once, with where along them (m) the explorer first stepped on */
 	explored: Record<string, number>;
 	explore: (trailId: string, s: number) => void;
+
+	/** Data fragments picked up (ten hidden off the path; all ten turn the robot gold) */
+	fragments: Record<string, true>;
+	collect: (id: string) => void;
 
 	/** Map view: the camera rises over the whole range, controls pause */
 	overview: boolean;
@@ -82,6 +89,9 @@ export const useWorld = create<WorldState>((set) => ({
 
 	explored: {},
 	explore: (trailId, at) => set((s) => (trailId in s.explored ? s : { explored: { ...s.explored, [trailId]: at } })),
+
+	fragments: {},
+	collect: (id) => set((s) => (s.fragments[id] ? s : { fragments: { ...s.fragments, [id]: true } })),
 
 	overview: false,
 	// Opening the map closes any terminal: the camera goes straight up from its shot

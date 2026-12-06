@@ -1,5 +1,5 @@
 import { Howl, Howler } from "howler";
-import { synthesizeAll, type SoundName } from "./synth";
+import { synthesizeAll, type GreetName, type SoundName } from "./synth";
 
 /*
  * Howler side of the world's sound: the synthesised clips become Howls.
@@ -8,7 +8,7 @@ import { synthesizeAll, type SoundName } from "./synth";
  */
 
 const LOOPS: SoundName[] = ["night", "day", "engine"];
-const ONE_SHOT_VOLUME: Partial<Record<SoundName, number>> = { unlock: 0.7, open: 0.5, close: 0.4, chime: 0.55 };
+const ONE_SHOT_VOLUME: Partial<Record<SoundName, number>> = { unlock: 0.7, open: 0.5, close: 0.4, chime: 0.55, pickup: 0.6, fanfare: 0.7 };
 
 let howls: Partial<Record<SoundName, Howl>> = {};
 let urls: string[] = [];
@@ -52,6 +52,26 @@ export const unloadSounds = () => {
 
 export const playSound = (name: SoundName) => {
 	howls[name]?.play();
+};
+
+const GREETS: GreetName[] = ["greet0", "greet1", "greet2", "greet3"];
+const GREET_RANGE = 16;
+const GREET_GAP_MS = 1400;
+let lastGreet = 0;
+/**
+ * A robot says hello, `distance` metres from the explorer: quieter further
+ * away, and never two on top of each other.
+ */
+export const greet = (seed: number, distance: number) => {
+	const now = performance.now();
+	if (now - lastGreet < GREET_GAP_MS || distance > GREET_RANGE) return;
+	const h = howls[GREETS[Math.abs(Math.floor(seed)) % GREETS.length]];
+	if (!h) return;
+	lastGreet = now;
+	const id = h.play();
+	h.volume(0.55 * (1 - distance / GREET_RANGE) ** 1.5 + 0.05, id);
+	// A slightly different pitch per robot
+	h.rate(0.92 + ((seed * 7.3) % 1) * 0.2, id);
 };
 
 const lastVolume: Partial<Record<SoundName, number>> = {};

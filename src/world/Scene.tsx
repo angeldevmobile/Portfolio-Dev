@@ -19,6 +19,7 @@ import MapMarkers from "./MapMarkers";
 import Effects from "./Effects";
 import SoundDirector from "./audio/SoundDirector";
 import VoiceDirector from "./audio/VoiceDirector";
+import Fragments from "./Fragments";
 import Path from "./Path";
 import Trails from "./Trails";
 import Lake, { LakeSolids } from "./Lake";
@@ -271,6 +272,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 			<Trails segments={quality.terrainSegments} follow={follow} />
 			<Lake follow={follow} surface={layout.surface} fish={quality.fish} />
 			<AiCore follow={follow} surface={layout.surface} />
+			<Fragments fragments={layout.fragments} follow={follow} />
 			<Grass segments={quality.terrainSegments} count={quality.grass} player={follow} blocked={layout.blocked} />
 			<Fireflies segments={quality.terrainSegments} count={quality.fireflies} />
 			<DataRivers stations={layout.stations} surface={layout.surface} endZ={riversEnd} />

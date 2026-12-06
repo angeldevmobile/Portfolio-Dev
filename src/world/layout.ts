@@ -296,6 +296,36 @@ const placeNpcs = (stations: Station[]): Npc[] => {
 	return npcs;
 };
 
+/*
+ * Data fragments: ten crystals hidden off the path, behind buildings, round
+ * the lake, past the AI core and along the trails. All within walking reach
+ * (checked against the robot's slope limit).
+ */
+export interface Fragment {
+	id: string;
+	x: number;
+	y: number;
+	z: number;
+}
+
+const placeFragments = (surface: (x: number, z: number) => number): Fragment[] => {
+	const west = TRAILS.find((t) => t.id === "west")!;
+	const mid = west.points.reduce((best, p) => (Math.abs(p.s - west.length * 0.55) < Math.abs(best.s - west.length * 0.55) ? p : best));
+	const spots: { x: number; z: number; y?: number }[] = [
+		at(177, -1, 13.5), // behind the first house in town
+		at(139, 1, 16.5), // behind the dome
+		at(72, -1, 19), // behind the outpost tower
+		aroundLake(0.35, 27), // the lake's far shore
+		{ x: PIER.toX - 0.4, z: PIER.z - 0.65, y: PIER.deckY }, // the tip of the pier
+		{ x: CLEARINGS.core.x, z: CLEARINGS.core.z - 18.5 }, // past the AI core's plaza
+		{ x: mid.x - 12, z: mid.z + 12 }, // off the west trail, outside its bend
+		at(-30, -1, 21), // up the valley side, between Flux and Blake
+		at(-100, 1, 19), // beyond the contact tower
+		at(-147, -1, 12), // at the foot of Orion
+	];
+	return spots.map((p, i) => ({ id: `f${i + 1}`, x: p.x, z: p.z, y: (p.y ?? surface(p.x, p.z)) + 1 }));
+};
+
 const cache = new Map<number, ReturnType<typeof build>>();
 
 const build = (segments: number) => {
@@ -396,7 +426,9 @@ const build = (segments: number) => {
 		// The AI core's plaza
 		Math.hypot(x - CLEARINGS.core.x, z - CLEARINGS.core.z) < 14.3 || clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
 
-	return { buildings, signs, npcs, stations, extraStations, blocked, surface };
+	const fragments = placeFragments(surface);
+
+	return { buildings, signs, npcs, stations, extraStations, fragments, blocked, surface };
 };
 
 export const getLayout = (segments: number) => {

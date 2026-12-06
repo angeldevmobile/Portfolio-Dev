@@ -265,10 +265,145 @@ const engine = () =>
 		lfo.start();
 	});
 
-export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine";
+/*
+ * Robot greetings: original electronic "voices", little syllables made of a
+ * buzzy source shaped by two moving formants (a vowel glide, "oo" → "ee"),
+ * with a pitch that rises at the end like a friendly "hi!".
+ */
+interface Syllable {
+	/** Start, length (s) */
+	at: number;
+	len: number;
+	/** Pitch from → to (Hz) */
+	f0: [number, number];
+	/** Vowel glide: 0 = "oo", 0.5 = "ah", 1 = "ee" */
+	vowel: [number, number];
+}
+const VOWELS = (v: number): [number, number] =>
+	// Formant 1 and 2 frequencies, interpolated oo (300, 870) → ah (750, 1200) → ee (290, 2300)
+	v < 0.5
+		? [300 + (750 - 300) * (v / 0.5), 870 + (1200 - 870) * (v / 0.5)]
+		: [750 + (290 - 750) * ((v - 0.5) / 0.5), 1200 + (2300 - 1200) * ((v - 0.5) / 0.5)];
+
+const babble = (syllables: Syllable[], seed: number) =>
+	render(syllables.reduce((m, s) => Math.max(m, s.at + s.len), 0) + 0.35, (ctx, out) => {
+		const rand = rng(seed);
+		const wet = echo(ctx, out, 0.07, 0.18);
+		for (const s of syllables) {
+			const end = s.at + s.len;
+			const src = ctx.createOscillator();
+			src.type = "sawtooth";
+			src.frequency.setValueAtTime(s.f0[0], s.at);
+			src.frequency.exponentialRampToValueAtTime(s.f0[1], end);
+			// A little warble, like a small motor in the voice box
+			const vib = ctx.createOscillator();
+			vib.frequency.value = 7 + rand() * 4;
+			const vibDepth = ctx.createGain();
+			vibDepth.gain.value = s.f0[0] * 0.035;
+			vib.connect(vibDepth).connect(src.frequency);
+
+			const env = ctx.createGain();
+			env.gain.setValueAtTime(0, s.at);
+			env.gain.linearRampToValueAtTime(0.5, s.at + 0.025);
+			env.gain.setValueAtTime(0.5, end - 0.06);
+			env.gain.linearRampToValueAtTime(0, end);
+			src.connect(env);
+
+			const [a1, a2] = VOWELS(s.vowel[0]);
+			const [b1, b2] = VOWELS(s.vowel[1]);
+			for (const [from, to, level] of [
+				[a1, b1, 1],
+				[a2, b2, 0.6],
+			]) {
+				const f = ctx.createBiquadFilter();
+				f.type = "bandpass";
+				f.Q.value = 7;
+				f.frequency.setValueAtTime(from, s.at);
+				f.frequency.linearRampToValueAtTime(to, end);
+				const g = ctx.createGain();
+				g.gain.value = level * 0.55;
+				env.connect(f).connect(g).connect(wet);
+			}
+			// A clean electronic overtone on top
+			const beep = ctx.createOscillator();
+			beep.frequency.setValueAtTime(s.f0[0] * 2, s.at);
+			beep.frequency.exponentialRampToValueAtTime(s.f0[1] * 2, end);
+			const bg = ctx.createGain();
+			bg.gain.setValueAtTime(0, s.at);
+			bg.gain.linearRampToValueAtTime(0.035, s.at + 0.02);
+			bg.gain.linearRampToValueAtTime(0, end);
+			beep.connect(bg).connect(wet);
+			for (const o of [src, vib, beep]) {
+				o.start(s.at);
+				o.stop(end + 0.02);
+			}
+		}
+	});
+
+/** Four greetings, so a crowd doesn't all say the same thing */
+const greetings = () =>
+	Promise.all([
+		// "u-iii!": low then a rising bright syllable
+		babble(
+			[
+				{ at: 0, len: 0.16, f0: [420, 470], vowel: [0, 0.2] },
+				{ at: 0.2, len: 0.32, f0: [520, 880], vowel: [0.3, 1] },
+			],
+			1,
+		),
+		// "ah-ooh?": curious, up at the end
+		babble(
+			[
+				{ at: 0, len: 0.2, f0: [600, 520], vowel: [0.5, 0.4] },
+				{ at: 0.24, len: 0.34, f0: [480, 760], vowel: [0.1, 0.05] },
+			],
+			2,
+		),
+		// "hi-hi-iii!": three quick happy syllables
+		babble(
+			[
+				{ at: 0, len: 0.1, f0: [700, 760], vowel: [0.8, 1] },
+				{ at: 0.13, len: 0.1, f0: [760, 820], vowel: [0.8, 1] },
+				{ at: 0.27, len: 0.3, f0: [820, 1150], vowel: [0.6, 1] },
+			],
+			3,
+		),
+		// "oh!": a single surprised, then pleased, glide
+		babble([{ at: 0, len: 0.42, f0: [380, 640], vowel: [0.05, 0.75] }], 4),
+	]);
+
+/** Picking up a data fragment: a quick sparkling run */
+const pickup = () =>
+	render(1.4, (ctx, out) => {
+		const wet = echo(ctx, out, 0.11, 0.35);
+		[1318.5, 1568, 1975.5, 2637].forEach((f, i) => {
+			tone(ctx, wet, "sine", f, i * 0.055, 0.5, 0.1);
+			tone(ctx, wet, "triangle", f * 1.5, i * 0.055, 0.25, 0.025);
+		});
+	});
+
+/** All ten fragments: a short bright fanfare */
+const fanfare = () =>
+	render(3.4, (ctx, out) => {
+		const wet = echo(ctx, out, 0.2, 0.4);
+		const notes: [number, number, number][] = [
+			[523.25, 0, 0.25],
+			[659.25, 0.16, 0.25],
+			[783.99, 0.32, 0.25],
+			[1046.5, 0.5, 1.6],
+		];
+		for (const [f, at, len] of notes) {
+			tone(ctx, wet, "triangle", f, at, len, 0.14);
+			tone(ctx, wet, "sine", f * 2, at, len * 0.7, 0.05);
+		}
+		[1318.5, 1568].forEach((f) => tone(ctx, wet, "sine", f, 0.5, 1.8, 0.06));
+	});
+
+export type GreetName = "greet0" | "greet1" | "greet2" | "greet3";
+export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine" | "pickup" | "fanfare" | GreetName;
 
 export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
-	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl] = await Promise.all([
+	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl, pickupUrl, fanfareUrl, greets] = await Promise.all([
 		nightAmbient(),
 		dayAmbient(),
 		unlock(),
@@ -276,6 +411,23 @@ export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
 		blip(false),
 		chime(),
 		engine(),
+		pickup(),
+		fanfare(),
+		greetings(),
 	]);
-	return { night, day, unlock: unlockUrl, open, close, chime: chimeUrl, engine: engineUrl };
+	return {
+		night,
+		day,
+		unlock: unlockUrl,
+		open,
+		close,
+		chime: chimeUrl,
+		engine: engineUrl,
+		pickup: pickupUrl,
+		fanfare: fanfareUrl,
+		greet0: greets[0],
+		greet1: greets[1],
+		greet2: greets[2],
+		greet3: greets[3],
+	};
 };
