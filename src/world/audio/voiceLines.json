@@ -1,0 +1,48 @@
+{
+	"welcome": {
+		"es": "Bienvenido a mi portafolio. Soy tu guía. Sigue el camino de luz.",
+		"en": "Welcome to my portfolio. I'm your guide. Follow the path of light."
+	},
+	"barrier": {
+		"es": "Una barrera. Acércate y se abrirá.",
+		"en": "A barrier. Get closer and it will open."
+	},
+	"unlocked": {
+		"es": "Zona desbloqueada. Hay algo nuevo por descubrir.",
+		"en": "Zone unlocked. Something new to discover."
+	},
+	"terminal": {
+		"es": "Aquí está uno de mis proyectos.",
+		"en": "Here's one of my projects."
+	},
+	"half": {
+		"es": "Ya encendiste la mitad del cielo.",
+		"en": "You've lit half the sky."
+	},
+	"complete": {
+		"es": "Lo recorriste todo. ¿Hablamos? La torre de contacto está abierta.",
+		"en": "You've seen it all. Shall we talk? The contact tower is open.",
+		"speak": {
+			"es": "¡Lo recorriste todo! ¿Hablamos? La torre de contacto está abierta."
+		}
+	},
+	"idle": {
+		"es": "¿Perdido? Abre el mapa para ver dónde estás.",
+		"en": "Lost? Open the map to see where you are."
+	},
+	"orion": {
+		"es": "Orion. El lenguaje que construí desde cero.",
+		"en": "Orion. The language I built from scratch.",
+		"speak": {
+			"es": "Orión. El lenguaje que construí desde cero."
+		}
+	},
+	"lake": {
+		"es": "El lago de datos. Aquí desembocan todos mis proyectos.",
+		"en": "The data lake. Every one of my projects flows into it."
+	},
+	"core": {
+		"es": "El núcleo de IA. Cada constelación que enciendes lo entrena un poco más.",
+		"en": "The AI core. Every constellation you light trains it a little more."
+	}
+}

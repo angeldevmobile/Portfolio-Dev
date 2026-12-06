@@ -1146,3 +1146,41 @@
   border-top-color: rgba(34, 211, 238, 0.55);
   transform: translateX(-50%);
 }
+
+/* Robot guide's subtitles */
+.world-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 140px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(620px, calc(100vw - 32px));
+  padding: 10px 18px;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  background: rgba(4, 12, 24, 0.8);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 28px rgba(34, 211, 238, 0.2);
+  color: #e6fbff;
+  font-size: 15px;
+  line-height: 1.45;
+  pointer-events: none;
+  animation: world-pop 0.25s ease-out;
+}
+
+.world-caption-icon {
+  flex: none;
+  color: #22d3ee;
+  font-size: 18px;
+}
+
+@media (max-width: 560px) {
+  .world-caption {
+    bottom: 170px;
+    font-size: 13.5px;
+  }
+}

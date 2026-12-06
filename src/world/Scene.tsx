@@ -18,6 +18,7 @@ import Constellations from "./Constellations";
 import MapMarkers from "./MapMarkers";
 import Effects from "./Effects";
 import SoundDirector from "./audio/SoundDirector";
+import VoiceDirector from "./audio/VoiceDirector";
 import Path from "./Path";
 import Trails from "./Trails";
 import Lake, { LakeSolids } from "./Lake";
@@ -194,12 +195,14 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [explorer]);
 
+	const scene = useThree((s) => s.scene);
 	// Dev only: lets automated checks move the explorer around (window.__world.teleport(x, z))
 	useEffect(() => {
 		if (!import.meta.env.DEV) return;
 		const w = window as unknown as { __world?: unknown };
 		w.__world = {
 			state: useWorld,
+			scene,
 			explorer: () => follow.current,
 			teleport: (x: number, z: number, y?: number) => {
 				const body = (follow.current as { body?: { setTranslation: (v: object, wake: boolean) => void; setLinvel: (v: object, wake: boolean) => void } } | null)?.body;
@@ -210,7 +213,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 		return () => {
 			delete w.__world;
 		};
-	}, [layout]);
+	}, [layout, scene]);
 
 	// Colours now come from the NIGHT/DAY palettes; Leva keeps the physics debug view
 	const c = useControls("Physics", { physicsDebug: false }, { collapsed: true });
@@ -261,7 +264,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 				<PhysicsStepper />
 			</Physics>
 
-			<Npcs npcs={layout.npcs} surface={layout.surface} />
+			<Npcs npcs={layout.npcs} surface={layout.surface} follow={follow} full={quality.npcExtras} />
 			<Headlights rover={rover} on={explorer === "rover"} />
 
 			<Path segments={quality.terrainSegments} />
@@ -276,6 +279,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 			<CameraRig player={follow} far={explorer === "rover"} from={CAMERA_FROM} to={CAMERA_TO} shots={shots} />
 			<MapMarkers stations={layout.stations} follow={follow} />
 			<SoundDirector follow={follow} driving={explorer === "rover"} />
+			<VoiceDirector follow={follow} stations={allStations} />
 			{effects && <Effects />}
 			<ReadySignal />
 		</>

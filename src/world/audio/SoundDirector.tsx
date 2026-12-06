@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Followable } from "../CameraRig";
 import { dayBlend, useWorld } from "../state";
+import { voiceSpeaking } from "./voice";
 import { loadSounds, playSound, setLoopRate, setLoopVolume, setMuted, soundsLoaded, unloadSounds } from "./sound";
 
 /*
@@ -72,8 +73,8 @@ const SoundDirector: React.FC<Props> = ({ follow, driving }) => {
 		}
 		if (!soundsLoaded()) return;
 
-		// Quieter beds while reading a terminal
-		const target = useWorld.getState().openTerminal ? 0.45 : 1;
+		// Quieter beds while reading a terminal or while the guide speaks
+		const target = (useWorld.getState().openTerminal ? 0.45 : 1) * (voiceSpeaking() ? 0.55 : 1);
 		duck.current += (target - duck.current) * (1 - Math.exp(-delta * 3));
 		const t = dayBlend.value;
 		setLoopVolume("night", NIGHT_LEVEL * (1 - t) * duck.current);
