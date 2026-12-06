@@ -202,6 +202,13 @@ const en = {
 			streams: "Data streams",
 			streamsHint: "Each project feeding the lake, with its own numbers",
 		},
+		core: {
+			training: "We're training a new model.",
+			progress: (n: number, total: number) => `Constellations lit: ${n}/${total}. Each one lights up more of the network.`,
+			fromLake: "The data comes in from the lake, to the east.",
+			terminals: "Have you opened every terminal in the valley?",
+			complete: "The network is complete! Look up at Orion.",
+		},
 		trails: {
 			lake: "Data lake",
 			core: "AI core",
@@ -426,6 +433,13 @@ const es: typeof en = {
 			models: "modelos de IA con los que trabajo",
 			streams: "Flujos de datos",
 			streamsHint: "Cada proyecto que alimenta el lago, con sus propios números",
+		},
+		core: {
+			training: "Estamos entrenando un modelo nuevo.",
+			progress: (n: number, total: number) => `Constelaciones encendidas: ${n}/${total}. Cada una enciende más de la red.`,
+			fromLake: "Los datos llegan del lago, al este.",
+			terminals: "¿Ya abriste todas las terminales del valle?",
+			complete: "¡La red está completa! Mira hacia Orion.",
 		},
 		trails: {
 			lake: "Lago de datos",

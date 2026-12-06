@@ -101,6 +101,14 @@ interface Item {
 	lit: number;
 }
 
+/** Where a zone's constellation hangs in the sky (Orion: further north and higher) */
+export const constellationCenter = (zoneId: string) => {
+	const peak = zonePeaks.find((p) => p.id === zoneId)!;
+	return peak.side === 0
+		? new THREE.Vector3(peak.x, peak.height + UP + 20, peak.z - OUT)
+		: new THREE.Vector3(peak.x + peak.side * OUT, peak.height + UP, peak.z);
+};
+
 const Constellations: React.FC<{ zoneIds: string[] }> = ({ zoneIds }) => {
 	const groups = useRef<(THREE.Group | null)[]>([]);
 
@@ -113,9 +121,7 @@ const Constellations: React.FC<{ zoneIds: string[] }> = ({ zoneIds }) => {
 				const span = orion ? ORION_SPAN : SPAN;
 
 				// Out beyond the peak, away from the path (Orion: further north)
-				const center = orion
-					? new THREE.Vector3(peak.x, peak.height + UP + 20, peak.z - OUT)
-					: new THREE.Vector3(peak.x + peak.side * OUT, peak.height + UP, peak.z);
+				const center = constellationCenter(zoneId);
 
 				const pos = new Float32Array(shape.stars.length * 3);
 				const bright = new Float32Array(shape.stars.length);

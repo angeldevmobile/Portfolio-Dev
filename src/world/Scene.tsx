@@ -21,6 +21,7 @@ import SoundDirector from "./audio/SoundDirector";
 import Path from "./Path";
 import Trails from "./Trails";
 import Lake, { LakeSolids } from "./Lake";
+import AiCore, { CoreSolids } from "./AiCore";
 import Grass from "./Grass";
 import Fireflies from "./Fireflies";
 import CameraRig, { type Followable } from "./CameraRig";
@@ -255,6 +256,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 					<Terminal key={st.zoneId} station={st} />
 				))}
 				<LakeSolids surface={layout.surface} />
+				<CoreSolids surface={layout.surface} />
 
 				<PhysicsStepper />
 			</Physics>
@@ -265,6 +267,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 			<Path segments={quality.terrainSegments} />
 			<Trails segments={quality.terrainSegments} follow={follow} />
 			<Lake follow={follow} surface={layout.surface} fish={quality.fish} />
+			<AiCore follow={follow} surface={layout.surface} />
 			<Grass segments={quality.terrainSegments} count={quality.grass} player={follow} blocked={layout.blocked} />
 			<Fireflies segments={quality.terrainSegments} count={quality.fireflies} />
 			<DataRivers stations={layout.stations} surface={layout.surface} endZ={riversEnd} />

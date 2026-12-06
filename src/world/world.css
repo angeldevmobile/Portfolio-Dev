@@ -1118,3 +1118,31 @@
     animation: none;
   }
 }
+
+/* AI core: what the robots say when you hang around */
+.core-bubble {
+  position: relative;
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 12px;
+  border: 1px solid rgba(34, 211, 238, 0.55);
+  border-radius: 12px;
+  background: rgba(5, 12, 24, 0.86);
+  color: #e6fbff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateY(-50%);
+  animation: map-label-in 0.35s ease-out both;
+}
+
+.core-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  border: 7px solid transparent;
+  border-top-color: rgba(34, 211, 238, 0.55);
+  transform: translateX(-50%);
+}

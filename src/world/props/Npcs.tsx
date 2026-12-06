@@ -15,7 +15,7 @@ const eyeMat = new THREE.MeshBasicMaterial({ color: PALETTE.accent, toneMapped: 
 const useShell = (tint: string) =>
 	useMemo(() => new THREE.MeshStandardMaterial({ color: tint, flatShading: true, roughness: 0.5, metalness: 0.2 }), [tint]);
 
-interface BotRefs {
+export interface BotRefs {
 	root: React.RefObject<THREE.Group | null>;
 	armL: React.RefObject<THREE.Group | null>;
 	armR: React.RefObject<THREE.Group | null>;
@@ -23,7 +23,7 @@ interface BotRefs {
 }
 
 /** Compact bot body; animation is driven by the parent through refs */
-const BotBody: React.FC<{ tint: string; refs: BotRefs }> = ({ tint, refs }) => {
+export const BotBody: React.FC<{ tint: string; refs: BotRefs }> = ({ tint, refs }) => {
 	const shell = useShell(tint);
 	return (
 		<group ref={refs.root}>
@@ -68,14 +68,14 @@ const BotBody: React.FC<{ tint: string; refs: BotRefs }> = ({ tint, refs }) => {
 	);
 };
 
-const useBotRefs = (): BotRefs => ({
+export const useBotRefs = (): BotRefs => ({
 	root: useRef<THREE.Group>(null),
 	armL: useRef<THREE.Group>(null),
 	armR: useRef<THREE.Group>(null),
 	eyes: useRef<THREE.Group>(null),
 });
 
-const blink = (eyes: THREE.Group | null, t: number, seed: number) => {
+export const blink = (eyes: THREE.Group | null, t: number, seed: number) => {
 	if (!eyes) return;
 	const phase = (t + seed * 1.7) % 4;
 	eyes.scale.y = phase < 0.12 ? 0.1 : 1;

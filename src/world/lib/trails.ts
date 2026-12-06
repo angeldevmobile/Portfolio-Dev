@@ -53,13 +53,13 @@ const DEFS: TrailDef[] = [
 	// Round the data lake, crossing the end of the east trail
 	{ id: "lakeRing", ring: { clearing: "lake", r: 21 }, to: "lake" },
 	// West, through the pass between Flux Learning and Blake
-	{ id: "core", junctionZ: -20, side: -1, via: [[-40, -21], [-82, -23], [-115, -26], [-138, -26]], to: "core" },
+	{ id: "core", junctionZ: -20, side: -1, via: [[-40, -21], [-82, -23], [-115, -26], [-138, -26], [-151, -25.4]], to: "core" },
 	// From the town, round the back of Experience and SmartRemote, down to the AI core: a loop
 	{
 		id: "west",
 		junctionZ: 125,
 		side: -1,
-		via: [[-30, 123], [-78, 118], [-120, 102], [-148, 72], [-160, 38], [-164, 3]],
+		via: [[-30, 123], [-78, 118], [-120, 102], [-148, 72], [-160, 38], [-164, 3], [-165, -11.5]],
 		to: "core",
 	},
 ];

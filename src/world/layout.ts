@@ -1,7 +1,7 @@
 import { pathX, zonePeaks } from "./lib/terrain";
 import { surfaceHeightFn } from "./lib/surface";
 import { zones, type ZoneKind } from "./zones";
-import { TRAILS, type TrailId } from "./lib/trails";
+import { CLEARINGS, TRAILS, type TrailId } from "./lib/trails";
 import { LAKE_TERMINAL, PIER, inLake, onPier } from "./lib/lake";
 
 /*
@@ -275,7 +275,10 @@ const build = (segments: number) => {
 
 	/** True where grass (or anything else) should not grow */
 	const blocked = (x: number, z: number) =>
-		inLake(x, z, 0.8) || onPier(x, z, 0.4) || clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
+		inLake(x, z, 0.8) ||
+		onPier(x, z, 0.4) ||
+		// The AI core's plaza
+		Math.hypot(x - CLEARINGS.core.x, z - CLEARINGS.core.z) < 14.3 || clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
 
 	return { buildings, signs, npcs, stations, extraStations, blocked, surface };
 };
