@@ -34,7 +34,7 @@ const World: React.FC = () => {
 	const setDay = useWorld((s) => s.setDay);
 	const nearTerminal = useWorld((s) => s.nearTerminal);
 	const openTerminal = useWorld((s) => s.openTerminal);
-	const visitedCount = useWorld((s) => Object.keys(s.visited).length);
+	const visitedCount = useWorld((s) => STATION_ZONES.filter((id) => s.visited[id]).length);
 	const sound = useWorld((s) => s.sound);
 	const setSound = useWorld((s) => s.setSound);
 	const ready = useWorld((s) => s.ready);

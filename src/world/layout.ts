@@ -2,6 +2,7 @@ import { pathX, zonePeaks } from "./lib/terrain";
 import { surfaceHeightFn } from "./lib/surface";
 import { zones, type ZoneKind } from "./zones";
 import { TRAILS, type TrailId } from "./lib/trails";
+import { LAKE_TERMINAL, PIER, inLake, onPier } from "./lib/lake";
 
 /*
  * Where the town, the signs and the characters go. Everything is placed
@@ -84,6 +85,10 @@ const STATION_DEFS: StationDef[] = [
 
 export const STATION_ZONES = STATION_DEFS.map((d) => d.zoneId);
 
+/** Terminals away from the mountains (not counted with the constellations) */
+export const LAKE_STATION = "lake";
+export type StationKind = ZoneKind | "lake";
+
 /*
  * Orion's peak stands across the end of the path and the last stretch is too
  * steep to walk, so its terminal waits at the foot of the slope, on the path.
@@ -94,7 +99,7 @@ const BARRIER_HALF_WIDTH = 13;
 
 export interface Station {
 	zoneId: string;
-	kind: ZoneKind;
+	kind: StationKind;
 	projectId?: string;
 	barrier?: Placed & { halfWidth: number };
 	terminal: Placed;
@@ -166,6 +171,22 @@ const place = (
 /** Rotation that turns local +z towards the path centre (or towards the start) */
 const faceTowards = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
 
+/*
+ * Camera in front of a hologram, aimed to its right so the hologram sits on
+ * the left half of the screen (the DOM panel covers the right half)
+ */
+const shotFor = (terminal: Placed, surface: (x: number, z: number) => number, floor = -Infinity): Station["shot"] => {
+	const toWorld = (lx: number, ly: number, lz: number): [number, number, number] => {
+		const c = Math.cos(terminal.rotY);
+		const s = Math.sin(terminal.rotY);
+		return [terminal.x + lx * c + lz * s, terminal.y + ly, terminal.z - lx * s + lz * c];
+	};
+	const to = toWorld(1.25, 2.35, 0);
+	const from = toWorld(1.25, 2.9, 5.2);
+	from[1] = Math.max(from[1], surface(from[0], from[2]) + 1.2, floor);
+	return { from, to };
+};
+
 const cache = new Map<number, ReturnType<typeof build>>();
 
 const build = (segments: number) => {
@@ -187,6 +208,7 @@ const build = (segments: number) => {
 
 	// Junction signs: just before each trail leaves, on its side, facing the explorer coming up the valley
 	for (const trail of TRAILS) {
+		if (trail.ring) continue;
 		const z0 = trail.points[0].z + 3.5;
 		const { x, z } = at(z0, trail.side, 3.6);
 		const rotY = faceTowards(x, z, pathX(z + 12), z + 12);
@@ -224,26 +246,27 @@ const build = (segments: number) => {
 		const tx = pathX(tz) + zone.side * 5.2;
 		const facing = summit ? faceTowards(tx, tz, pathX(tz + 10), tz + 10) : faceTowards(tx, tz, pathX(tz), tz + 3);
 		const terminal = place(surface, tx, tz, 0.8, 0.8, facing);
-
-		// Camera in front of the hologram, aimed to its right so the hologram sits
-		// on the left half of the screen (the DOM panel covers the right half)
-		const toWorld = (lx: number, ly: number, lz: number): [number, number, number] => {
-			const c = Math.cos(terminal.rotY);
-			const s = Math.sin(terminal.rotY);
-			return [terminal.x + lx * c + lz * s, terminal.y + ly, terminal.z - lx * s + lz * c];
-		};
-		const to = toWorld(1.25, 2.35, 0);
-		const from = toWorld(1.25, 2.9, 5.2);
-		from[1] = Math.max(from[1], surface(from[0], from[2]) + 1.2);
 		return {
 			zoneId: id,
 			kind,
 			projectId: zone.projectId,
 			barrier: hasBarrier ? { ...place(surface, bx, bz, 0.5, 0.5, barrierRot), halfWidth: BARRIER_HALF_WIDTH } : undefined,
 			terminal,
-			shot: { from, to },
+			shot: shotFor(terminal, surface),
 		};
 	});
+
+	// The lake's stats terminal stands on the end of the pier, facing the shore
+	const lakeTerminal: Placed = {
+		x: LAKE_TERMINAL.x,
+		z: LAKE_TERMINAL.z,
+		y: PIER.deckY,
+		floor: PIER.deckY,
+		rotY: faceTowards(LAKE_TERMINAL.x, LAKE_TERMINAL.z, LAKE_TERMINAL.x - 10, LAKE_TERMINAL.z),
+	};
+	const extraStations: Station[] = [
+		{ zoneId: LAKE_STATION, kind: "lake", terminal: lakeTerminal, shot: shotFor(lakeTerminal, surface, PIER.deckY + 1.6) },
+	];
 
 	const clearings = [
 		...buildings.map((b) => ({ x: b.x, z: b.z, r: Math.max(b.hw, b.hd) + 0.8 })),
@@ -251,9 +274,10 @@ const build = (segments: number) => {
 	];
 
 	/** True where grass (or anything else) should not grow */
-	const blocked = (x: number, z: number) => clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
+	const blocked = (x: number, z: number) =>
+		inLake(x, z, 0.8) || onPier(x, z, 0.4) || clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
 
-	return { buildings, signs, npcs, stations, blocked, surface };
+	return { buildings, signs, npcs, stations, extraStations, blocked, surface };
 };
 
 export const getLayout = (segments: number) => {

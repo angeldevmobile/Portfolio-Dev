@@ -20,6 +20,7 @@ import Effects from "./Effects";
 import SoundDirector from "./audio/SoundDirector";
 import Path from "./Path";
 import Trails from "./Trails";
+import Lake, { LakeSolids } from "./Lake";
 import Grass from "./Grass";
 import Fireflies from "./Fireflies";
 import CameraRig, { type Followable } from "./CameraRig";
@@ -199,9 +200,9 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 		w.__world = {
 			state: useWorld,
 			explorer: () => follow.current,
-			teleport: (x: number, z: number) => {
+			teleport: (x: number, z: number, y?: number) => {
 				const body = (follow.current as { body?: { setTranslation: (v: object, wake: boolean) => void; setLinvel: (v: object, wake: boolean) => void } } | null)?.body;
-				body?.setTranslation({ x, y: layout.surface(x, z) + 0.7, z }, true);
+				body?.setTranslation({ x, y: y ?? layout.surface(x, z) + 0.7, z }, true);
 				body?.setLinvel({ x: 0, y: 0, z: 0 }, true);
 			},
 		};
@@ -212,10 +213,8 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 
 	// Colours now come from the NIGHT/DAY palettes; Leva keeps the physics debug view
 	const c = useControls("Physics", { physicsDebug: false }, { collapsed: true });
-	const shots = useMemo(
-		() => Object.fromEntries(layout.stations.map((st) => [st.zoneId, st.shot])),
-		[layout.stations],
-	);
+	const allStations = useMemo(() => [...layout.stations, ...layout.extraStations], [layout]);
+	const shots = useMemo(() => Object.fromEntries(allStations.map((st) => [st.zoneId, st.shot])), [allStations]);
 
 	// The path streams end at Orion's terminal, the last station
 	const riversEnd = layout.stations[layout.stations.length - 1].terminal.z;
@@ -252,6 +251,10 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 						<Terminal station={st} />
 					</React.Fragment>
 				))}
+				{layout.extraStations.map((st) => (
+					<Terminal key={st.zoneId} station={st} />
+				))}
+				<LakeSolids surface={layout.surface} />
 
 				<PhysicsStepper />
 			</Physics>
@@ -261,11 +264,12 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 
 			<Path segments={quality.terrainSegments} />
 			<Trails segments={quality.terrainSegments} follow={follow} />
+			<Lake follow={follow} surface={layout.surface} fish={quality.fish} />
 			<Grass segments={quality.terrainSegments} count={quality.grass} player={follow} blocked={layout.blocked} />
 			<Fireflies segments={quality.terrainSegments} count={quality.fireflies} />
 			<DataRivers stations={layout.stations} surface={layout.surface} endZ={riversEnd} />
 
-			<ZoneTriggers follow={follow} stations={layout.stations} />
+			<ZoneTriggers follow={follow} stations={allStations} />
 			<CameraRig player={follow} far={explorer === "rover"} from={CAMERA_FROM} to={CAMERA_TO} shots={shots} />
 			<MapMarkers stations={layout.stations} follow={follow} />
 			<SoundDirector follow={follow} driving={explorer === "rover"} />

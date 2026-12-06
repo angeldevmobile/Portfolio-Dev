@@ -4,6 +4,8 @@ import { roles } from "../data/experience";
 import { certifications, degree } from "../data/education";
 import type { UIStrings } from "../i18n/ui";
 import { zones } from "./zones";
+import { projects } from "../data/projects";
+import { LAKE_STATION } from "./layout";
 
 /*
  * The three lines a zone shows on its floating hologram (and its name in the
@@ -16,9 +18,16 @@ export interface ZoneSummary {
 	tagline: string;
 }
 
-const firstYear = () => Math.min(...roles.map((r) => Number(r.start.slice(0, 4))));
+export const firstYear = () => Math.min(...roles.map((r) => Number(r.start.slice(0, 4))));
+
+/** Distinct technologies across every project's stack */
+export const techCount = () => new Set(projects.flatMap((p) => p.stack)).size;
 
 export const zoneSummary = (zoneId: string, lang: Lang, ui: UIStrings): ZoneSummary | undefined => {
+	if (zoneId === LAKE_STATION) {
+		const l = ui.world.lake;
+		return { title: l.title, subtitle: l.subtitle, tagline: l.tagline(projects.length, techCount()) };
+	}
 	const zone = zones.find((z) => z.id === zoneId);
 	if (!zone) return undefined;
 	const w = ui.world.zones;

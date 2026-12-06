@@ -21,8 +21,8 @@ const EDGE_LIFT = 0.09;
 const ZONE_WIDTH = 0.5;
 const ZONE_LIFT = 0.22;
 const REVEAL_SECONDS = 3.2;
-const NEAR_FADE = 190;
-const MAP_FADE = 1200;
+export const NEAR_FADE = 190;
+export const MAP_FADE = 1200;
 /** No barrier ahead: every stretch is lit */
 const ALL_LIT = -1e4;
 
@@ -81,7 +81,7 @@ const fragmentShader = /* glsl */ `
 `;
 
 /** Flat ribbon that follows the ground through a list of points */
-const ribbon = (points: { x: number; z: number }[], width: number, lift: number, surface: (x: number, z: number) => number) => {
+export const ribbon = (points: { x: number; z: number }[], width: number, lift: number, surface: (x: number, z: number) => number) => {
 	const pos: number[] = [];
 	const rib: number[] = [];
 	const out: number[] = [];
@@ -118,7 +118,7 @@ const ribbon = (points: { x: number; z: number }[], width: number, lift: number,
 	return { geo, length: dist };
 };
 
-const makeMaterial = (length: number, speed: number) =>
+export const makeMaterial = (length: number, speed: number) =>
 	new THREE.ShaderMaterial({
 		vertexShader,
 		fragmentShader,

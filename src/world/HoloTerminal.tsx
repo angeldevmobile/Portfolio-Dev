@@ -2,15 +2,16 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { FaExternalLinkAlt, FaGithub, FaLinkedin, FaLock, FaProductHunt, FaTimes } from "react-icons/fa";
 import { useLang } from "../i18n/LanguageContext";
-import { getProject } from "../data/projects";
+import { PACKAGES_PUBLISHED, getProject, projects } from "../data/projects";
+import { AI_MODEL_COUNT } from "../data/skills";
 import { roles } from "../data/experience";
 import { certifications, degree } from "../data/education";
 import { profile } from "../data/profile";
 import { formatDate, formatDuration, formatPeriod } from "../data/dates";
 import { useWorld } from "./state";
-import { STATION_ZONES } from "./layout";
+import { LAKE_STATION, STATION_ZONES, type StationKind } from "./layout";
 import { zones } from "./zones";
-import { zoneSummary } from "./zoneInfo";
+import { firstYear, techCount, zoneSummary } from "./zoneInfo";
 
 /*
  * The terminal's holographic panel (DOM, over the canvas). Content comes
@@ -290,6 +291,58 @@ const ContactBody: React.FC = () => {
 	);
 };
 
+/* ---------- Data lake: the numbers, and each project as a stream ---------- */
+
+const LakeBody: React.FC = () => {
+	const { lang, ui } = useLang();
+	const l = ui.world.lake;
+	const stats = [
+		{ value: projects.length, label: l.projects },
+		{ value: projects.filter((p) => p.tone === "live").length, label: l.live },
+		{ value: techCount(), label: l.tech },
+		{ value: new Date().getFullYear() - firstYear(), label: l.years },
+		{ value: PACKAGES_PUBLISHED, label: l.packages },
+		{ value: AI_MODEL_COUNT, label: l.models },
+	];
+	return (
+		<>
+			<dl className="holo-stats">
+				{stats.map((s) => (
+					<div key={s.label}>
+						<dd>{s.value}</dd>
+						<dt>{s.label}</dt>
+					</div>
+				))}
+			</dl>
+
+			<h3 className="holo-h">{l.streams}</h3>
+			<p className="holo-streams-hint">{l.streamsHint}</p>
+			<ul className="holo-streams">
+				{projects.map((p) => (
+					<li key={p.id}>
+						<div className="holo-stream-head">
+							<span className={`holo-stream-dot holo-stream-dot--${p.tone}`} aria-hidden />
+							<strong>{p.title}</strong>
+							<span className="holo-stream-status">{p.status[lang]}</span>
+						</div>
+						{p.metrics?.length ? (
+							<p className="holo-stream-metrics">
+								{p.metrics.map((m) => (
+									<span key={m.label.en}>
+										<b>{m.value}</b> {m.label[lang]}
+									</span>
+								))}
+							</p>
+						) : (
+							<p className="holo-stream-metrics">{p.tagline[lang]}</p>
+						)}
+					</li>
+				))}
+			</ul>
+		</>
+	);
+};
+
 /* ---------- The panel ---------- */
 
 const HoloTerminal: React.FC = () => {
@@ -298,7 +351,9 @@ const HoloTerminal: React.FC = () => {
 	const close = () => useWorld.getState().setOpenTerminal(null);
 	const closeBtn = useRef<HTMLButtonElement>(null);
 	const zone = open && STATION_ZONES.includes(open) ? zones.find((z) => z.id === open) : undefined;
-	const info = zone ? zoneSummary(zone.id, lang, ui) : undefined;
+	const kind: StationKind | undefined = open === LAKE_STATION ? "lake" : zone?.kind;
+	const id = open && kind ? open : undefined;
+	const info = id ? zoneSummary(id, lang, ui) : undefined;
 
 	useEffect(() => {
 		if (open) closeBtn.current?.focus();
@@ -306,9 +361,9 @@ const HoloTerminal: React.FC = () => {
 
 	return (
 		<AnimatePresence>
-			{zone && info && (
+			{id && info && (
 				<motion.aside
-					key={zone.id}
+					key={id}
 					className="holo-terminal"
 					role="dialog"
 					aria-modal="false"
@@ -319,7 +374,7 @@ const HoloTerminal: React.FC = () => {
 					transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: 0.25 }}>
 					<header className="holo-bar">
 						<span className="holo-dot" aria-hidden />
-						<span className="holo-path">zone://{zone.id}</span>
+						<span className="holo-path">zone://{id}</span>
 						<span className="holo-online">{ui.world.terminal.online}</span>
 						<button ref={closeBtn} type="button" className="holo-close" onClick={close} aria-label={ui.world.terminal.close}>
 							<FaTimes aria-hidden />
@@ -333,10 +388,11 @@ const HoloTerminal: React.FC = () => {
 						</h2>
 						<p className="holo-tagline">{info.tagline}</p>
 
-						{zone.kind === "project" && zone.projectId && <ProjectBody projectId={zone.projectId} />}
-						{zone.kind === "experience" && <ExperienceBody />}
-						{zone.kind === "education" && <EducationBody />}
-						{zone.kind === "contact" && <ContactBody />}
+						{kind === "project" && zone?.projectId && <ProjectBody projectId={zone.projectId} />}
+						{kind === "experience" && <ExperienceBody />}
+						{kind === "education" && <EducationBody />}
+						{kind === "contact" && <ContactBody />}
+						{kind === "lake" && <LakeBody />}
 					</div>
 
 					<footer className="holo-foot">{ui.world.terminal.escHint}</footer>

@@ -2,6 +2,7 @@ import { createNoise2D } from "simplex-noise";
 import { PATH_END_Z, PATH_START_Z, zones } from "../zones";
 import { pathX } from "./pathLine";
 import { trailMask } from "./trails";
+import { lakeShape } from "./lake";
 
 export { pathX };
 
@@ -101,7 +102,8 @@ export const heightAt = (x: number, z: number) => {
 	const edge = Math.max(Math.abs(x), Math.abs(z)) / HALF;
 	h += smoothstep(0.78, 1, edge) * 75 * (0.7 + 0.3 * ridged(x * 0.015, z * 0.015, 2));
 
-	return h;
+	// The data lake's basin, in the clearing at the end of the east trail
+	return lakeShape(x, z, h);
 };
 
 /** Where the explorer starts: the south end of the path */

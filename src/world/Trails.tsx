@@ -320,7 +320,7 @@ const TrailTriggers: React.FC<{ follow: React.RefObject<Followable | null> }> = 
 		for (const trail of TRAILS) {
 			if (trail.id in world.explored) continue;
 			const hit = hitTrail(trail, p.x, p.z, TRAIL_HALF_WIDTH + 1.5);
-			if (hit && hit.d < TRAIL_HALF_WIDTH + 1.5 && hit.s > TRIGGER_FROM) world.explore(trail.id, hit.s);
+			if (hit && hit.d < TRAIL_HALF_WIDTH + 1.5 && (trail.ring || hit.s > TRIGGER_FROM)) world.explore(trail.id, hit.s);
 		}
 	});
 	return null;

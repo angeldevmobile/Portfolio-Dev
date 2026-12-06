@@ -7,7 +7,10 @@ import { useLang } from "../i18n/LanguageContext";
 import type { Station } from "./layout";
 import type { Followable } from "./CameraRig";
 import { heightAt, zonePeaks } from "./lib/terrain";
-import { CLEARINGS, TRAILS } from "./lib/trails";
+import { CLEARINGS, TRAILS, type ClearingId } from "./lib/trails";
+
+/** Destinations already standing (the rest say "coming soon" on the map) */
+const BUILT: ClearingId[] = ["lake"];
 import { useWorld } from "./state";
 import { zoneSummary } from "./zoneInfo";
 
@@ -67,7 +70,7 @@ const MapMarkers: React.FC<{ stations: Station[]; follow: React.RefObject<Follow
 				);
 			})}
 			{/* Trails: their name (and destination, still being built) and whether they've been walked */}
-			{TRAILS.map((trail) => {
+			{TRAILS.filter((t) => !t.ring).map((trail) => {
 				const done = trail.id in explored;
 				// Trails into a clearing are labelled over it; the loop at its middle
 				const ends = trail.id === trail.to;
@@ -82,7 +85,7 @@ const MapMarkers: React.FC<{ stations: Station[]; follow: React.RefObject<Follow
 							</span>
 							<span className="map-label-text">
 								{ui.world.trails[trail.id]}
-								{ends && <span className="map-label-note"> · {ui.world.trails.soon}</span>}
+								{ends && !BUILT.includes(trail.to) && <span className="map-label-note"> · {ui.world.trails.soon}</span>}
 							</span>
 							<span className="sr-only"> · {done ? ui.world.map.explored : ui.world.map.toExplore}</span>
 						</div>

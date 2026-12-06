@@ -10,7 +10,7 @@ import { pathX } from "./pathLine";
  * Pure data and maths, no three.js: the terrain height field imports it.
  */
 
-export type TrailId = "lake" | "core" | "west";
+export type TrailId = "lake" | "core" | "west" | "lakeRing";
 export type ClearingId = "lake" | "core";
 
 export interface Clearing {
@@ -27,7 +27,7 @@ export const CLEARINGS: Record<ClearingId, Clearing> = {
 	core: { id: "core", x: -165, z: -25, r: 28 },
 };
 
-interface TrailDef {
+interface PathDef {
 	id: TrailId;
 	/** Where it leaves the main path (world z) and towards which side */
 	junctionZ: number;
@@ -38,9 +38,20 @@ interface TrailDef {
 	to: ClearingId;
 }
 
+/** A closed loop round a clearing (the lake circuit) */
+interface RingDef {
+	id: TrailId;
+	ring: { clearing: ClearingId; r: number };
+	to: ClearingId;
+}
+
+type TrailDef = PathDef | RingDef;
+
 const DEFS: TrailDef[] = [
 	// East, through the pass between Education and SEAM
-	{ id: "lake", junctionZ: 88, side: 1, via: [[42, 87], [82, 90], [112, 95], [136, 96]], to: "lake" },
+	{ id: "lake", junctionZ: 88, side: 1, via: [[42, 87], [82, 90], [112, 95], [134, 95.8], [144, 95.4]], to: "lake" },
+	// Round the data lake, crossing the end of the east trail
+	{ id: "lakeRing", ring: { clearing: "lake", r: 21 }, to: "lake" },
 	// West, through the pass between Flux Learning and Blake
 	{ id: "core", junctionZ: -20, side: -1, via: [[-40, -21], [-82, -23], [-115, -26], [-138, -26]], to: "core" },
 	// From the town, round the back of Experience and SmartRemote, down to the AI core: a loop
@@ -71,6 +82,8 @@ export interface Trail {
 	id: TrailId;
 	to: ClearingId;
 	side: -1 | 1;
+	/** Closed loop round its clearing: no junction, no sign */
+	ring: boolean;
 	points: TrailPoint[];
 	length: number;
 	/** Bounding box of the centre line */
@@ -84,7 +97,28 @@ export interface Trail {
 const catmull = (p0: number, p1: number, p2: number, p3: number, t: number) =>
 	0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
 
+const bounds = (points: TrailPoint[]) => ({
+	minX: Math.min(...points.map((p) => p.x)),
+	maxX: Math.max(...points.map((p) => p.x)),
+	minZ: Math.min(...points.map((p) => p.z)),
+	maxZ: Math.max(...points.map((p) => p.z)),
+});
+
+const buildRing = (def: RingDef): Trail => {
+	const c = CLEARINGS[def.ring.clearing];
+	const r = def.ring.r;
+	const length = 2 * Math.PI * r;
+	const n = Math.round(length / STEP);
+	const points: TrailPoint[] = [];
+	for (let i = 0; i <= n; i++) {
+		const a = (i / n) * Math.PI * 2;
+		points.push({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, s: (i / n) * length });
+	}
+	return { id: def.id, to: def.to, side: 1, ring: true, points, length, ...bounds(points) };
+};
+
 const buildTrail = (def: TrailDef): Trail => {
+	if ("ring" in def) return buildRing(def);
 	const jx = pathX(def.junctionZ);
 	// Start on the path's centre line, then leave it square
 	const ctrl: [number, number][] = [[jx, def.junctionZ], [jx + def.side * 8, def.junctionZ], ...def.via];
@@ -125,17 +159,7 @@ const buildTrail = (def: TrailDef): Trail => {
 	}
 	if (s - points[points.length - 1].s > 0.2) points.push({ ...dense[dense.length - 1], s });
 
-	return {
-		id: def.id,
-		to: def.to,
-		side: def.side,
-		points,
-		length: s,
-		minX: Math.min(...points.map((p) => p.x)),
-		maxX: Math.max(...points.map((p) => p.x)),
-		minZ: Math.min(...points.map((p) => p.z)),
-		maxZ: Math.max(...points.map((p) => p.z)),
-	};
+	return { id: def.id, to: def.to, side: def.side, ring: false, points, length: s, ...bounds(points) };
 };
 
 export const TRAILS: Trail[] = DEFS.map(buildTrail);
