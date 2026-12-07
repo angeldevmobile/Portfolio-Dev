@@ -4,14 +4,15 @@ import { Canvas } from "@react-three/fiber";
 import { KeyboardControls, PerformanceMonitor } from "@react-three/drei";
 import { Joystick, VirtualButton } from "ecctrl/input";
 import { Leva } from "leva";
-import { FaArrowRight, FaCarSide, FaFutbol, FaMapMarkedAlt, FaMoon, FaRobot, FaSun, FaTimes, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
+import { FaArrowRight, FaCarSide, FaFutbol, FaLock, FaMapMarkedAlt, FaMoon, FaRobot, FaSun, FaTimes, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
+import { PiDroneBold } from "react-icons/pi";
 import LanguageToggle from "../components/LanguageToggle";
 import WorldLoader from "../components/WorldLoader";
 import { useLang } from "../i18n/LanguageContext";
 import Scene, { type Explorer } from "./Scene";
 import { SPAWN, heightAt } from "./lib/terrain";
 import { detectQuality, hasWebGL } from "./lib/quality";
-import { JOYSTICK_ID, JUMP_BUTTON_ID, KEYBOARD_MAP } from "./controls";
+import { DOWN_BUTTON_ID, JOYSTICK_ID, JUMP_BUTTON_ID, KEYBOARD_MAP } from "./controls";
 import HoloTerminal, { useTerminalKeys } from "./HoloTerminal";
 import VoiceCaption from "./audio/VoiceCaption";
 import LapPanel from "./LapPanel";
@@ -27,11 +28,23 @@ const World: React.FC = () => {
 	const { lang, ui } = useLang();
 	const quality = useMemo(detectQuality, []);
 	const webgl = useMemo(hasWebGL, []);
-	const [explorer, setExplorer] = useState<Explorer>(() =>
-		localStorage.getItem("explorer") === "rover" ? "rover" : "robot",
-	);
+	const droneUnlocked = useWorld((s) => s.droneUnlocked);
+	const [explorer, setExplorer] = useState<Explorer>(() => {
+		const saved = localStorage.getItem("explorer");
+		if (saved === "drone" && useWorld.getState().droneUnlocked) return "drone";
+		return saved === "rover" ? "rover" : "robot";
+	});
 	useEffect(() => localStorage.setItem("explorer", explorer), [explorer]);
 	const driving = explorer === "rover";
+	const flying = explorer === "drone";
+
+	// Tapping the locked drone says how to earn it
+	const [lockedNote, setLockedNote] = useState(0);
+	useEffect(() => {
+		if (!lockedNote) return;
+		const t = window.setTimeout(() => setLockedNote(0), 3200);
+		return () => window.clearTimeout(t);
+	}, [lockedNote]);
 
 	const day = useWorld((s) => s.day);
 	const setDay = useWorld((s) => s.setDay);
@@ -194,22 +207,30 @@ const World: React.FC = () => {
 							[
 								["robot", FaRobot, ui.world.robot],
 								["rover", FaCarSide, ui.world.rover],
+								["drone", PiDroneBold, ui.world.drone],
 							] as const
-						).map(([id, Icon, label]) => (
-							<button
-								key={id}
-								type="button"
-								role="radio"
-								aria-checked={explorer === id}
-								className={explorer === id ? "is-active" : ""}
-								onClick={(e) => {
-									setExplorer(id);
-									// Give the keys back to the world
-									e.currentTarget.blur();
-								}}>
-								<Icon aria-hidden /> <span>{label}</span>
-							</button>
-						))}
+						).map(([id, Icon, label]) => {
+							const locked = id === "drone" && !droneUnlocked;
+							return (
+								<button
+									key={id}
+									type="button"
+									role="radio"
+									aria-checked={explorer === id}
+									aria-disabled={locked || undefined}
+									title={locked ? ui.world.droneLocked : undefined}
+									className={`${explorer === id ? "is-active" : ""}${locked ? " is-locked" : ""}`}
+									onClick={(e) => {
+										if (locked) setLockedNote((n) => n + 1);
+										else setExplorer(id);
+										// Give the keys back to the world
+										e.currentTarget.blur();
+									}}>
+									<Icon aria-hidden /> <span>{label}</span>
+									{locked && <FaLock className="world-explorer-lock" aria-hidden />}
+								</button>
+							);
+						})}
 					</div>
 				)}
 				{webgl && (
@@ -262,7 +283,7 @@ const World: React.FC = () => {
 					/>
 					<VirtualButton
 						id={JUMP_BUTTON_ID}
-						label={driving ? ui.world.brake : ui.world.jump}
+						label={driving ? ui.world.brake : flying ? ui.world.up : ui.world.jump}
 						buttonWrapperStyle={{
 							right: "max(28px, env(safe-area-inset-right))",
 							bottom: "max(56px, env(safe-area-inset-bottom))",
@@ -273,6 +294,21 @@ const World: React.FC = () => {
 						}}
 						buttonCapStyle={{ width: "54px", height: "54px", background: "rgba(34, 211, 238, 0.25)", color: "#e6fbff" }}
 					/>
+					{flying && (
+						<VirtualButton
+							id={DOWN_BUTTON_ID}
+							label={ui.world.down}
+							buttonWrapperStyle={{
+								right: "max(112px, calc(env(safe-area-inset-right) + 84px))",
+								bottom: "max(24px, env(safe-area-inset-bottom))",
+								width: "64px",
+								height: "64px",
+								background: "rgba(3, 5, 15, 0.35)",
+								border: "2px solid rgba(34, 211, 238, 0.6)",
+							}}
+							buttonCapStyle={{ width: "48px", height: "48px", background: "rgba(34, 211, 238, 0.25)", color: "#e6fbff" }}
+						/>
+					)}
 				</>
 			)}
 
@@ -303,6 +339,23 @@ const World: React.FC = () => {
 						<CrystalIcon /> {ui.world.fragmentFound} · {fragmentNote} / {FRAGMENT_COUNT}
 					</span>
 					{fragmentNote === FRAGMENT_COUNT && <strong>{ui.world.goldUnlocked}</strong>}
+					{fragmentNote === FRAGMENT_COUNT && (
+						<span className="world-toast-line">
+							<PiDroneBold aria-hidden /> {ui.world.droneUnlocked}
+						</span>
+					)}
+				</div>
+			)}
+
+			{lockedNote > 0 && !unlockedNote && fragmentNote === null && (
+				<div className="world-toast" role="status" key={`l${lockedNote}`}>
+					<span className="world-toast-line">
+						<FaLock aria-hidden /> {ui.world.drone}
+					</span>
+					<strong>{ui.world.droneLocked}</strong>
+					<span className="world-toast-line">
+						<CrystalIcon /> {fragmentCount} / {FRAGMENT_COUNT}
+					</span>
 				</div>
 			)}
 
@@ -322,13 +375,13 @@ const World: React.FC = () => {
 
 			{webgl && !overview && (
 				<p className={`world-hint${quality.touch ? " world-hint--touch" : ""}`}>
-					{driving
-						? quality.touch
-							? ui.world.hintCarTouch
-							: ui.world.hintCar
-						: quality.touch
-							? ui.world.hintTouch
-							: ui.world.hintControls}
+					{
+						{
+							robot: quality.touch ? ui.world.hintTouch : ui.world.hintControls,
+							rover: quality.touch ? ui.world.hintCarTouch : ui.world.hintCar,
+							drone: quality.touch ? ui.world.hintDroneTouch : ui.world.hintDrone,
+						}[explorer]
+					}
 				</p>
 			)}
 

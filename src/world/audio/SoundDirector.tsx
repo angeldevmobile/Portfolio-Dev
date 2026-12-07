@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Followable } from "../CameraRig";
+import type { Explorer } from "../Scene";
 import { dayBlend, useWorld } from "../state";
 import { voiceSpeaking } from "./voice";
 import { loadSounds, playSound, setLoopRate, setLoopVolume, setMuted, soundsLoaded, unloadSounds } from "./sound";
@@ -21,7 +22,7 @@ const WIND_LEVEL = 0.5;
 
 /*
  * Ties the sound to the world: ambient night/day beds that crossfade with
- * the light, the rover's motor following its speed, and one-shots for
+ * the light, the rover's motor and the drone's rotors following their speed, and one-shots for
  * barriers, terminals and constellations. Sound starts only after the
  * visitor presses "Explore" (a click, so the browser allows it).
  */
@@ -32,11 +33,14 @@ const CHIME_DELAY_MS = 900;
 
 interface Props {
 	follow: React.RefObject<Followable | null>;
-	driving: boolean;
+	explorer: Explorer;
 }
 
-const SoundDirector: React.FC<Props> = ({ follow, driving }) => {
+const SoundDirector: React.FC<Props> = ({ follow, explorer }) => {
+	const driving = explorer === "rover";
+	const flying = explorer === "drone";
 	const last = useRef(new THREE.Vector3());
+	const climb = useRef(0);
 	const speed = useRef(0);
 	const duck = useRef(1);
 
@@ -82,6 +86,8 @@ const SoundDirector: React.FC<Props> = ({ follow, driving }) => {
 			const v = Math.hypot(p.x - last.current.x, p.z - last.current.z) / delta;
 			// Ignore teleports (explorer swap) and smooth the rest
 			if (v < 60) speed.current += (v - speed.current) * (1 - Math.exp(-delta * 6));
+			const vy = (p.y - last.current.y) / delta;
+			if (Math.abs(vy) < 60) climb.current += (vy - climb.current) * (1 - Math.exp(-delta * 6));
 			last.current.copy(p);
 		}
 		if (!soundsLoaded()) return;
@@ -106,6 +112,10 @@ const SoundDirector: React.FC<Props> = ({ follow, driving }) => {
 		const k = Math.min(1, speed.current / 12);
 		setLoopVolume("engine", driving ? (0.07 + k * 0.28) * duck.current : 0);
 		if (driving) setLoopRate("engine", 0.7 + k * 0.9);
+		// Rotors: always spinning, pitched up when cruising or climbing
+		const lift = Math.max(0, Math.min(1, climb.current / 8));
+		setLoopVolume("rotor", flying ? (0.12 + k * 0.12 + lift * 0.08) * duck.current : 0);
+		if (flying) setLoopRate("rotor", 0.92 + Math.min(1, speed.current / 17) * 0.3 + lift * 0.15);
 	});
 
 	return null;

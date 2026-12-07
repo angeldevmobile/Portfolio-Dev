@@ -74,5 +74,9 @@
 	"lookout": {
 		"es": "El mirador. Desde aquí se ve todo el valle, y al fondo, Orión.",
 		"en": "The lookout. From up here you can see the whole valley, and Orion at the far end."
+	},
+	"garden": {
+		"es": "El jardín de commits. Cada bloque es un día de código en GitHub, más alto cuanto más trabajé.",
+		"en": "The commits garden. Every block is a day of code on GitHub, taller the more I worked."
 	}
 }

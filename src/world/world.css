@@ -1300,3 +1300,16 @@
     padding: 8px 12px;
   }
 }
+
+/* The drone waits until every fragment is found */
+.world-explorer button.is-locked {
+  color: #64748b;
+  cursor: help;
+}
+
+.world-explorer-lock {
+  width: 10px;
+  height: 10px;
+  margin-left: -3px;
+  opacity: 0.8;
+}

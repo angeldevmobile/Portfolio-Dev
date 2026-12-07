@@ -67,12 +67,6 @@ El monumento central del mundo: una **red neuronal gigante** flotando sobre una 
 - **Reaccionan al progreso:** con cada constelación encendida trabajan más rápido; con las 11, dejan todo y hacen una pequeña celebración (saltos y luces).
 - **Técnico:** son variaciones del robot NPC que ya existe (`props/Npcs.tsx`) con colores y accesorios distintos, y una "rutina" de pasos (ir a un punto, esperar, animar, volver), sin física pesada.
 
-**Versión ambiciosa: "Pregúntale al robot".** Una terminal donde el visitante escribe una pregunta ("¿qué tecnologías usa Angel?", "¿qué es Blake?") y responde un modelo de IA con la información del portafolio. Necesita:
-
-- Un endpoint en `server.js` que llame a la API del modelo, con la clave en variables de entorno (nunca en el código).
-- Límite de uso por visitante (ya existe `express-rate-limit`) para controlar el costo.
-- Que solo responda sobre el portafolio y no sobre cualquier tema.
-
 ---
 
 ## 4. La zona de pasatiempos 🎮⚽
@@ -231,12 +225,11 @@ Para cada zona hace falta **aplanar el terreno** (como ya se hace con el camino)
 | 9 | Ambientación (cristales, centro de datos, tren) | Medio | Medio | Se puede hacer de a poco |
 | 10 | Jardín de commits (GitHub real) | Medio | Medio | Datos vivos |
 | 11 | Dron volador (tercer explorador) | Alto | Alto | Encaja como premio |
-| 12 | "Pregúntale al robot" (chat con IA) | Muy alto | Alto | Necesita backend, costos y moderación |
-| 13 | Arcade con minijuego | Medio | Alto | Divertido, pero es casi otro proyecto |
+| 12 | Arcade con minijuego | Medio | Alto | Divertido, pero es casi otro proyecto |
 
 **Fase 7 propuesta:** red de caminos, voz del robot, lago de datos, núcleo de IA con sus robots, y más robots por el mapa.
 **Fase 8:** zigzag con mirador, pista del rover, cancha, coleccionables y ambientación.
-**Fase 9:** jardín de commits, dron y chat con IA.
+**Fase 9:** jardín de commits y dron (con una flota de drones por el mapa).
 
 ---
 

@@ -6,6 +6,7 @@ import { LAKE, LAKE_TERMINAL, PIER, inLake, onPier } from "./lib/lake";
 import { onPitch } from "./lib/pitch";
 import { TRACK, onTrack } from "./lib/track";
 import { LOOKOUT, onDeck, onHill } from "./lib/lookout";
+import { GARDEN, inGarden } from "./lib/garden";
 
 /*
  * Where the town, the signs and the characters go. Everything is placed
@@ -74,6 +75,9 @@ export interface Npc {
 	gear?: Gear[];
 	/** Left out on low quality */
 	extra?: boolean;
+	/** Drones: flight radius and height above the ground */
+	radius?: number;
+	alt?: number;
 }
 
 /*
@@ -227,7 +231,7 @@ const placeNpcs = (stations: Station[]): Npc[] => {
 		{ kind: "walker", a: at(143, 1, 5.4), b: at(172, 1, 5.4), tint: "#6f7fa6", seed: 3, scale: 1.1, gear: ["helmet"] },
 		{ kind: "chat", a: at(146, -1, 6.2), count: 3, tint: "", seed: 1.3 },
 		{ kind: "pet", a: at(178, 1, 6.4), tint: "#7dd3c0", seed: 7, gear: ["antenna"] },
-		{ kind: "drone", a: at(160, 1, 16), tint: "#cbd5e1", seed: 5 },
+		{ kind: "drone", a: at(160, 1, 16), tint: "#8b9bc0", seed: 5, radius: 8, alt: 11 },
 		// The rover track: a marshal by the start line, a pit crew in the infield
 		{
 			kind: "waver",
@@ -240,13 +244,18 @@ const placeNpcs = (stations: Station[]): Npc[] => {
 		{ kind: "chat", a: { x: TRACK.x - 3, z: TRACK.z + TRACK.radius - TRACK.halfWidth - 4.5 }, count: 3, tint: "", seed: 4.7, extra: true },
 		// The lookout: a robot on the summit, turned to greet whoever comes up the zigzag
 		{ kind: "waver", a: xz(onHill(4.5, 70)), face: Math.atan2(onHill(10, 40)[0] - onHill(4.5, 70)[0], onHill(10, 40)[1] - onHill(4.5, 70)[1]), tint: "#7dd3c0", seed: 14, gear: ["visor", "antenna"] },
-		{ kind: "drone", a: { x: LOOKOUT.x - 14, z: LOOKOUT.z - 22 }, tint: "#cbd5e1", seed: 15, extra: true },
+		{ kind: "drone", a: { x: LOOKOUT.x - 14, z: LOOKOUT.z - 22 }, tint: "#1f6f78", seed: 15, radius: 9, alt: 14, extra: true },
+		// The commits garden: a gardener tending the ring, and a pair talking it over by the board
+		{ kind: "walker", a: { x: GARDEN.x - 4, z: GARDEN.z + 10.8 }, route: [{ x: GARDEN.x - 4, z: GARDEN.z + 10.8 }, { x: GARDEN.x - 11, z: GARDEN.z + 3.2 }, { x: GARDEN.x - 11, z: GARDEN.z - 3.2 }, { x: GARDEN.x - 4, z: GARDEN.z - 10.8 }], tint: "#86efac", seed: 16, gear: ["helmet", "pack"] },
+		{ kind: "chat", a: { x: GARDEN.x + 9.5, z: GARDEN.z + 4.5 }, count: 2, tint: "", seed: 5.3, extra: true },
 		// Up the valley
 		{ kind: "walker", a: at(64, -1, 5.2), b: at(44, -1, 5.2), tint: "#c4b5fd", seed: 8, gear: ["lantern"], scale: 0.92, extra: true },
 		{ kind: "walker", a: at(28, 1, 5.4), b: at(6, 1, 5.4), tint: "#8b9bc0", seed: 4, gear: ["visor"] },
 		{ kind: "chat", a: at(-62, 1, 6.6), count: 2, tint: "", seed: 2.6, extra: true },
 		{ kind: "walker", a: at(-82, -1, 5.4), b: at(-104, -1, 5.4), tint: "#f0abfc", seed: 9, gear: ["pack", "lantern"], extra: true },
-		{ kind: "drone", a: at(-28, 1, 14), tint: "#cbd5e1", seed: 6 },
+		{ kind: "drone", a: at(-10, 1, 9), b: at(-62, -1, 9), tint: "#34477e", seed: 6, alt: 10 },
+		{ kind: "drone", a: at(100, 1, 6), b: at(40, -1, 6), tint: "#5b4b9e", seed: 24, alt: 18, extra: true },
+		{ kind: "drone", a: at(-190, 1, 12), tint: "#8b9bc0", seed: 27, radius: 8, alt: 15, extra: true },
 		// Trails
 		{ kind: "walker", a: { x: 0, z: 0 }, route: trailStretch("lake", 0.18, 0.6), tint: "#7dd3c0", seed: 10, gear: ["pack", "antenna"] },
 		{ kind: "walker", a: { x: 0, z: 0 }, route: trailStretch("core", 0.2, 0.62), tint: "#a3b0cf", seed: 11, gear: ["visor"] },
@@ -264,7 +273,12 @@ const placeNpcs = (stations: Station[]): Npc[] => {
 		),
 		{ kind: "chat", a: aroundLake(2.55, 26.5), count: 3, tint: "", seed: 3.9 },
 		{ kind: "pet", a: aroundLake(-0.5, 26), tint: "#f0abfc", seed: 16, extra: true },
-		{ kind: "drone", a: { x: LAKE.x, z: LAKE.z }, tint: "#cbd5e1", seed: 17, extra: true },
+		{ kind: "drone", a: { x: LAKE.x, z: LAKE.z }, tint: "#5b4b9e", seed: 17, radius: 12, alt: 9, extra: true },
+		// More of the fleet: filming the football, chasing laps, over the garden and the core
+		{ kind: "drone", a: { x: CLEARINGS.pitch.x, z: CLEARINGS.pitch.z }, tint: "#9f3a5a", seed: 19, radius: 10, alt: 7 },
+		{ kind: "drone", a: { x: TRACK.x - 22, z: TRACK.z }, b: { x: TRACK.x + 22, z: TRACK.z }, tint: "#a16207", seed: 21, alt: 10 },
+		{ kind: "drone", a: { x: GARDEN.x, z: GARDEN.z }, tint: "#2f7f5f", seed: 22, radius: 9, alt: 9 },
+		{ kind: "drone", a: { x: CLEARINGS.core.x, z: CLEARINGS.core.z }, tint: "#5b4b9e", seed: 23, radius: 11, alt: 17, extra: true },
 	];
 
 	// Guards at four barriers, on the side away from the zone
@@ -443,6 +457,7 @@ const build = (segments: number) => {
 		onPitch(x, z, 1) ||
 		onTrack(x, z, 0.8) ||
 		onDeck(x, z, 0.6) ||
+		inGarden(x, z) ||
 		// The AI core's plaza
 		Math.hypot(x - CLEARINGS.core.x, z - CLEARINGS.core.z) < 14.3 || clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
 

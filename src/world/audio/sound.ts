@@ -7,7 +7,7 @@ import { synthesizeAll, type ChatterName, type GreetName, type SoundName } from 
  * the rest are one-shots.
  */
 
-const LOOPS: SoundName[] = ["night", "day", "engine", "lakeBed", "coreBed", "windBed"];
+const LOOPS: SoundName[] = ["night", "day", "engine", "rotor", "lakeBed", "coreBed", "windBed"];
 const ONE_SHOT_VOLUME: Partial<Record<SoundName, number>> = { unlock: 0.7, open: 0.5, close: 0.4, chime: 0.55, pickup: 0.6, fanfare: 0.7, goal: 0.75, lapGo: 0.5, lap: 0.6 };
 
 let howls: Partial<Record<SoundName, Howl>> = {};

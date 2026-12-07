@@ -8,6 +8,7 @@ import { create } from "zustand";
 const DAY_KEY = "worldTime";
 const SOUND_KEY = "worldSound";
 const BEST_LAP_KEY = "trackBestLap";
+const DRONE_KEY = "droneUnlocked";
 
 /** Data fragments hidden in the world (layout.ts places them) */
 export const FRAGMENT_COUNT = 10;
@@ -50,6 +51,8 @@ interface WorldState {
 	/** Data fragments picked up (ten hidden off the path; all ten turn the robot gold) */
 	fragments: Record<string, true>;
 	collect: (id: string) => void;
+	/** All fragments found once: the drone stays unlocked on later visits */
+	droneUnlocked: boolean;
 
 	/** Goals scored on the football pitch */
 	goals: number;
@@ -109,7 +112,15 @@ export const useWorld = create<WorldState>((set) => ({
 	explore: (trailId, at) => set((s) => (trailId in s.explored ? s : { explored: { ...s.explored, [trailId]: at } })),
 
 	fragments: {},
-	collect: (id) => set((s) => (s.fragments[id] ? s : { fragments: { ...s.fragments, [id]: true } })),
+	collect: (id) =>
+		set((s) => {
+			if (s.fragments[id]) return s;
+			const fragments = { ...s.fragments, [id]: true as const };
+			const all = Object.keys(fragments).length >= FRAGMENT_COUNT;
+			if (all && !s.droneUnlocked) localStorage.setItem(DRONE_KEY, "1");
+			return { fragments, droneUnlocked: s.droneUnlocked || all };
+		}),
+	droneUnlocked: typeof localStorage !== "undefined" && localStorage.getItem(DRONE_KEY) === "1",
 
 	goals: 0,
 	scoreGoal: () => set((s) => ({ goals: s.goals + 1 })),

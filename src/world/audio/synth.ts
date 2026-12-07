@@ -266,6 +266,47 @@ const engine = () =>
 	});
 
 /*
+ * Drone rotors: a buzzy blade-pass tone (90 Hz and its overtones through a
+ * band-pass) beating at 30 Hz, over a soft low hum. Whole-number
+ * frequencies in a one-second clip, so it loops without a seam.
+ */
+const rotor = () =>
+	render(1, (ctx, out) => {
+		const bp = ctx.createBiquadFilter();
+		bp.type = "bandpass";
+		bp.frequency.value = 520;
+		bp.Q.value = 0.9;
+		const beat = ctx.createGain();
+		beat.gain.value = 0.6;
+		bp.connect(beat).connect(out);
+		for (const [type, freq, level] of [
+			["sawtooth", 90, 0.24],
+			["sawtooth", 91, 0.16],
+			["square", 180, 0.05],
+		] as const) {
+			const osc = ctx.createOscillator();
+			osc.type = type;
+			osc.frequency.value = freq;
+			const g = ctx.createGain();
+			g.gain.value = level;
+			osc.connect(g).connect(bp);
+			osc.start();
+		}
+		const lfo = ctx.createOscillator();
+		lfo.frequency.value = 30;
+		const depth = ctx.createGain();
+		depth.gain.value = 0.35;
+		lfo.connect(depth).connect(beat.gain);
+		lfo.start();
+		const hum = ctx.createOscillator();
+		hum.frequency.value = 45;
+		const hg = ctx.createGain();
+		hg.gain.value = 0.18;
+		hum.connect(hg).connect(out);
+		hum.start();
+	});
+
+/*
  * Robot greetings: original electronic "voices", little syllables made of a
  * buzzy source shaped by two moving formants (a vowel glide, "oo" → "ee"),
  * with a pitch that rises at the end like a friendly "hi!".
@@ -634,10 +675,10 @@ const lapDone = () =>
 export type GreetName = "greet0" | "greet1" | "greet2" | "greet3";
 export type ChatterName = "chat0" | "chat1" | "chat2" | "chat3" | "chat4" | "chat5";
 export type BedName = "lakeBed" | "coreBed" | "windBed";
-export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine" | "pickup" | "fanfare" | "goal" | "lapGo" | "lap" | GreetName | ChatterName | BedName;
+export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine" | "rotor" | "pickup" | "fanfare" | "goal" | "lapGo" | "lap" | GreetName | ChatterName | BedName;
 
 export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
-	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl, pickupUrl, fanfareUrl, greets, goalUrl, lapGoUrl, lapUrl, chats, lakeBed, coreBed, windBed] = await Promise.all([
+	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl, rotorUrl, pickupUrl, fanfareUrl, greets, goalUrl, lapGoUrl, lapUrl, chats, lakeBed, coreBed, windBed] = await Promise.all([
 		nightAmbient(),
 		dayAmbient(),
 		unlock(),
@@ -645,6 +686,7 @@ export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
 		blip(false),
 		chime(),
 		engine(),
+		rotor(),
 		pickup(),
 		fanfare(),
 		greetings(),
@@ -664,6 +706,7 @@ export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
 		close,
 		chime: chimeUrl,
 		engine: engineUrl,
+		rotor: rotorUrl,
 		pickup: pickupUrl,
 		fanfare: fanfareUrl,
 		goal: goalUrl,

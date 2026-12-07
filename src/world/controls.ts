@@ -14,3 +14,5 @@ export const KEYBOARD_MAP: KeyboardControlsEntry<Control>[] = [
 /** Ids shared by the touch UI and the input bridge */
 export const JOYSTICK_ID = "default";
 export const JUMP_BUTTON_ID = "jump";
+/** Touch button that brings the drone down (the jump button lifts it) */
+export const DOWN_BUTTON_ID = "down";

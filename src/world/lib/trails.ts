@@ -11,8 +11,8 @@ import { LOOKOUT, LOOKOUT_VIA } from "./lookout";
  * Pure data and maths, no three.js: the terrain height field imports it.
  */
 
-export type TrailId = "lake" | "core" | "west" | "lakeRing" | "track" | "lookout";
-export type ClearingId = "lake" | "core" | "pitch" | "track" | "lookout";
+export type TrailId = "lake" | "core" | "west" | "lakeRing" | "track" | "lookout" | "garden";
+export type ClearingId = "lake" | "core" | "pitch" | "track" | "lookout" | "garden";
 
 export interface Clearing {
 	id: ClearingId;
@@ -29,6 +29,7 @@ export const CLEARINGS: Record<ClearingId, Clearing> = {
 	pitch: { id: "pitch", x: -128, z: 52, r: 24 },
 	track: { id: "track", x: 120, z: 176, r: 34 },
 	lookout: { id: "lookout", x: LOOKOUT.x, z: LOOKOUT.z, r: LOOKOUT.top },
+	garden: { id: "garden", x: -150, z: -100, r: 22 },
 };
 
 interface PathDef {
@@ -52,6 +53,8 @@ interface RingDef {
 type TrailDef = PathDef | RingDef;
 
 const DEFS: TrailDef[] = [
+	// West through the pass between Blake and Orion Playground, to the commits garden
+	{ id: "garden", junctionZ: -92, side: -1, via: [[-42, -92.5], [-80, -94], [-110, -97], [-128, -99.5]], to: "garden" },
 	// From the head of the valley, zigzagging up the hill behind the town to the lookout
 	{ id: "lookout", junctionZ: 199, side: -1, via: LOOKOUT_VIA, to: "lookout" },
 	// East from the town, between the kiosk and the first house, out to the rover track

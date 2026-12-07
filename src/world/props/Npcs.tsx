@@ -7,6 +7,7 @@ import { PALETTE } from "../palette";
 import { useWorld } from "../state";
 import { LAKE, inLake, onPier } from "../lib/lake";
 import { chatter, greet } from "../audio/sound";
+import { DroneBody, spinRotors } from "./droneModel";
 
 /*
  * The robots who live here: little service bots (smaller than the explorer)
@@ -875,55 +876,76 @@ const Chat: React.FC<Props> = ({ npc, surface, follow }) => {
 	);
 };
 
-/** Quad drone circling around a point, with spinning rotors and a blinking light */
+/*
+ * Drones of the fleet: the explorer drone's model in other colours, each on a
+ * flight of its own. With a b point it patrols a ↔ b weaving a little;
+ * otherwise it circles a, flies figure eights over it, or swings round a
+ * wide oval (by seed). They lean into their turns and follow the ground's
+ * height smoothly, and stay visible from further than the bots (they fly).
+ */
+const DRONE_CULL = 170;
+
+const flightAt = (npc: Npc, t: number, out: THREE.Vector3) => {
+	const r = npc.radius ?? 7;
+	if (npc.b) {
+		const u = (1 - Math.cos(t * 0.5)) / 2;
+		const dx = npc.b.x - npc.a.x;
+		const dz = npc.b.z - npc.a.z;
+		const len = Math.hypot(dx, dz) || 1;
+		const weave = Math.sin(t * 1.3) * 2.2;
+		return out.set(npc.a.x + dx * u - (dz / len) * weave, 0, npc.a.z + dz * u + (dx / len) * weave);
+	}
+	const pattern = Math.floor(npc.seed) % 3;
+	if (pattern === 1) return out.set(npc.a.x + Math.sin(t) * r, 0, npc.a.z + Math.sin(t) * Math.cos(t) * r);
+	if (pattern === 2) return out.set(npc.a.x + Math.cos(t) * r * 1.6, 0, npc.a.z + Math.sin(t) * r * 0.8);
+	return out.set(npc.a.x + Math.cos(t) * r, 0, npc.a.z + Math.sin(t) * r);
+};
+
 const Drone: React.FC<Props> = ({ npc, surface }) => {
 	const group = useRef<THREE.Group>(null);
-	const rotors = useRef<(THREE.Mesh | null)[]>([]);
-	const light = useRef<THREE.MeshBasicMaterial>(null);
-	const shell = useShell(npc.tint);
-	const base = surface(npc.a.x, npc.a.z);
-	const RADIUS = 6;
+	const body = useRef<THREE.Group>(null);
+	const rotors = useRef<(THREE.Object3D | null)[]>([]);
+	const st = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Vector3(), y: NaN, yaw: 0, roll: 0, spin: npc.seed }), [npc.seed]);
+	const alt = npc.alt ?? 12;
+	const speed = npc.b ? 1 : 0.32 + (npc.seed % 1) * 0.1;
 
-	useFrame(({ clock }) => {
-		const t = clock.elapsedTime * 0.35 + npc.seed;
+	useFrame(({ clock, camera }, delta) => {
 		const g = group.current;
 		if (!g) return;
-		g.position.set(npc.a.x + Math.cos(t) * RADIUS, base + 14 + Math.sin(t * 3) * 0.6, npc.a.z + Math.sin(t) * RADIUS);
-		// Faces along the circle and banks into the turn
-		g.rotation.set(0, -t, 0.18);
-		rotors.current.forEach((r) => r && (r.rotation.y += 0.9));
-		light.current?.color.set(Math.sin(clock.elapsedTime * 5 + npc.seed) > 0.4 ? PALETTE.accent : "#0b3a44");
+		const t = clock.elapsedTime * speed + npc.seed * 2.1;
+		flightAt(npc, t, st.p);
+		flightAt(npc, t + 0.05, st.q);
+		// Ground-following height, eased so slopes don't jolt it
+		const ground = surface(st.p.x, st.p.z) + alt + Math.sin(t * 1.7) * 0.5;
+		st.y = Number.isNaN(st.y) ? ground : st.y + (ground - st.y) * Math.min(1, delta * 1.5);
+		g.position.set(st.p.x, st.y, st.p.z);
+		const dx = st.q.x - st.p.x;
+		const dz = st.q.z - st.p.z;
+		if (dx * dx + dz * dz > 1e-8) {
+			const yaw = Math.atan2(dx, dz);
+			let d = yaw - st.yaw;
+			d = Math.atan2(Math.sin(d), Math.cos(d));
+			st.yaw += d;
+			// Bank into the turn: the faster it turns, the more it leans
+			st.roll += (THREE.MathUtils.clamp(-d * 6, -0.4, 0.4) - st.roll) * Math.min(1, delta * 4);
+		}
+		g.rotation.set(0, st.yaw, 0);
+		if (!near(g, camera)) {
+			const cx = g.position.x - camera.position.x;
+			const cz = g.position.z - camera.position.z;
+			g.visible = cx * cx + cz * cz < DRONE_CULL * DRONE_CULL;
+		}
+		if (!g.visible) return;
+		body.current?.rotation.set(0.16, 0, st.roll);
+		st.spin += delta * 40;
+		spinRotors(rotors.current, st.spin);
 	});
 
 	return (
 		<group ref={group}>
-			<mesh material={shell}>
-				<boxGeometry args={[0.5, 0.16, 0.5]} />
-			</mesh>
-			<mesh position={[0, -0.12, 0]}>
-				<sphereGeometry args={[0.08, 8, 6]} />
-				<meshBasicMaterial ref={light} color={PALETTE.accent} toneMapped={false} />
-			</mesh>
-			{[
-				[1, 1],
-				[1, -1],
-				[-1, 1],
-				[-1, -1],
-			].map(([sx, sz], i) => (
-				<group key={i} position={[sx * 0.4, 0.05, sz * 0.4]}>
-					<mesh material={darkMat}>
-						<cylinderGeometry args={[0.04, 0.04, 0.1, 6]} />
-					</mesh>
-					<mesh
-						ref={(m) => {
-							rotors.current[i] = m;
-						}}
-						position={[0, 0.07, 0]}>
-						<boxGeometry args={[0.42, 0.01, 0.05]} />
-						<meshStandardMaterial color="#94a3b8" transparent opacity={0.6} />
-					</mesh>
-				</group>
-			))}
+			<group ref={body} scale={npc.scale ?? 1.5}>
+				<DroneBody tint={npc.tint} rotors={rotors} />
+			</group>
 		</group>
 	);
 };

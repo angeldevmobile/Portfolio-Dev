@@ -10,6 +10,7 @@ import Sky from "./Sky";
 import ShootingStars from "./ShootingStars";
 import Player, { SPAWN_POSITION } from "./Player";
 import Rover, { Headlights } from "./Rover";
+import Drone, { type DroneHandle } from "./Drone";
 import Buildings from "./props/Buildings";
 import Signs from "./props/Signs";
 import Npcs from "./props/Npcs";
@@ -24,6 +25,7 @@ import Fragments from "./Fragments";
 import Pitch from "./Pitch";
 import Track from "./Track";
 import Lookout from "./Lookout";
+import Garden from "./Garden";
 import Path from "./Path";
 import Trails from "./Trails";
 import Lake, { LakeSolids } from "./Lake";
@@ -46,7 +48,7 @@ const SPAWN_Y = heightAt(SPAWN.x, SPAWN.z);
 const CAMERA_FROM: [number, number, number] = [SPAWN.x, SPAWN_Y + 6, SPAWN.z + 11];
 const CAMERA_TO: [number, number, number] = [SPAWN.x, SPAWN_Y + 1.5, SPAWN.z - 4];
 
-export type Explorer = "robot" | "rover";
+export type Explorer = "robot" | "rover" | "drone";
 
 /** Longest physics step we allow: below 30 fps the world slows down instead of breaking */
 const MAX_STEP = 1 / 30;
@@ -175,6 +177,7 @@ interface SceneProps {
 const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 	const player = useRef<EcctrlHandle>(null);
 	const rover = useRef<EcctrlVehicleHandle>(null);
+	const drone = useRef<DroneHandle>(null);
 	/** Whichever explorer is active: the camera and the grass follow it */
 	const follow = useRef<Followable | null>(null);
 	const lastPos = useRef(new THREE.Vector3(...SPAWN_POSITION));
@@ -182,7 +185,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 	const layout = getLayout(quality.terrainSegments);
 
 	useFrame(() => {
-		follow.current = explorer === "rover" ? rover.current : player.current;
+		follow.current = explorer === "rover" ? rover.current : explorer === "drone" ? drone.current : player.current;
 		if (follow.current) lastPos.current.copy(follow.current.currPos);
 	});
 
@@ -195,7 +198,10 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 		}
 		const dir = camera.getWorldDirection(new THREE.Vector3());
 		const p = lastPos.current;
-		return { position: [p.x, p.y + 1.2, p.z] as [number, number, number], yaw: Math.atan2(dir.x, dir.z) };
+		// Down from the drone: land on the ground (or the roof) under it, not from the sky
+		const roof = layout.buildings.find((b) => Math.hypot(p.x - b.x, p.z - b.z) < Math.hypot(b.hw, b.hd) + 0.6);
+		const landing = roof ? roof.y + roof.h + 0.5 : layout.surface(p.x, p.z) + 1.2;
+		return { position: [p.x, p.y + 1.2 > landing + 4 ? landing : p.y + 1.2, p.z] as [number, number, number], yaw: Math.atan2(dir.x, dir.z) };
 		// Only recomputed when the explorer changes
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [explorer]);
@@ -245,9 +251,8 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 					<Terrain segments={quality.terrainSegments} />
 				</RigidBody>
 
-				{explorer === "robot" ? (
-					<Player key="robot" handle={player} position={swap.position} />
-				) : (
+				{explorer === "robot" && <Player key="robot" handle={player} position={swap.position} />}
+				{explorer === "rover" && (
 					<Rover key="rover" handle={rover} position={[swap.position[0], layout.surface(swap.position[0], swap.position[2]) + 1, swap.position[2]]} yaw={swap.yaw} />
 				)}
 
@@ -269,12 +274,16 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 				<Pitch follow={follow} driving={explorer === "rover"} />
 				<Track follow={follow} driving={explorer === "rover"} />
 				<Lookout />
+				<Garden follow={follow} />
 
 				<PhysicsStepper />
 			</Physics>
 
 			<Npcs npcs={layout.npcs} surface={layout.surface} follow={follow} full={quality.npcExtras} />
 			<Headlights rover={rover} on={explorer === "rover"} />
+			{explorer === "drone" && (
+				<Drone key="drone" handle={drone} position={swap.position} yaw={swap.yaw} surface={layout.surface} buildings={layout.buildings} />
+			)}
 
 			<Path segments={quality.terrainSegments} />
 			<Trails segments={quality.terrainSegments} follow={follow} />
@@ -286,9 +295,9 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 			<DataRivers stations={layout.stations} surface={layout.surface} endZ={riversEnd} />
 
 			<ZoneTriggers follow={follow} stations={allStations} />
-			<CameraRig player={follow} far={explorer === "rover"} from={CAMERA_FROM} to={CAMERA_TO} shots={shots} />
+			<CameraRig player={follow} far={explorer !== "robot"} from={CAMERA_FROM} to={CAMERA_TO} shots={shots} />
 			<MapMarkers stations={layout.stations} follow={follow} />
-			<SoundDirector follow={follow} driving={explorer === "rover"} />
+			<SoundDirector follow={follow} explorer={explorer} />
 			<VoiceDirector follow={follow} stations={allStations} />
 			{effects && <Effects />}
 			<ReadySignal />
