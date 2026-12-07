@@ -70,5 +70,9 @@
 	"track": {
 		"es": "La pista del rover. Cruza la línea de meta y bate tu mejor tiempo.",
 		"en": "The rover track. Cross the finish line and beat your best time."
+	},
+	"lookout": {
+		"es": "El mirador. Desde aquí se ve todo el valle, y al fondo, Orión.",
+		"en": "The lookout. From up here you can see the whole valley, and Orion at the far end."
 	}
 }

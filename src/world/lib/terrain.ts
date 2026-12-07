@@ -5,6 +5,7 @@ import { trailMask } from "./trails";
 import { lakeShape } from "./lake";
 import { pitchShape } from "./pitch";
 import { trackShape } from "./track";
+import { lookoutShape } from "./lookout";
 
 export { pathX };
 
@@ -86,7 +87,8 @@ export const heightAt = (x: number, z: number) => {
 	const trail = trailMask(x, z);
 
 	// Gentle floor everywhere, so the path isn't a flat sheet
-	let h = fbm(x * 0.03, z * 0.03, 3) * 1.4;
+	const floor = fbm(x * 0.03, z * 0.03, 3) * 1.4;
+	let h = floor;
 
 	// The background range: ridged crests, kept off the path
 	h += Math.pow(ridged(x * 0.0062, z * 0.0062, 4), 1.25) * 40 * valley * trail;
@@ -106,7 +108,8 @@ export const heightAt = (x: number, z: number) => {
 
 	// The data lake's basin, in the clearing at the end of the east trail
 	// …the football pitch, levelled beside the west trail, and the rover track east of the town
-	return trackShape(x, z, pitchShape(x, z, lakeShape(x, z, h)));
+	// …and the lookout hill closing the head of the valley
+	return trackShape(x, z, pitchShape(x, z, lakeShape(x, z, lookoutShape(x, z, h, floor))));
 };
 
 /** Where the explorer starts: the south end of the path */

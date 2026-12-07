@@ -1,4 +1,5 @@
 import { pathX } from "./pathLine";
+import { LOOKOUT, LOOKOUT_VIA } from "./lookout";
 
 /*
  * The trail network: narrow gravel trails that leave the main path and lead
@@ -10,8 +11,8 @@ import { pathX } from "./pathLine";
  * Pure data and maths, no three.js: the terrain height field imports it.
  */
 
-export type TrailId = "lake" | "core" | "west" | "lakeRing" | "track";
-export type ClearingId = "lake" | "core" | "pitch" | "track";
+export type TrailId = "lake" | "core" | "west" | "lakeRing" | "track" | "lookout";
+export type ClearingId = "lake" | "core" | "pitch" | "track" | "lookout";
 
 export interface Clearing {
 	id: ClearingId;
@@ -27,6 +28,7 @@ export const CLEARINGS: Record<ClearingId, Clearing> = {
 	core: { id: "core", x: -165, z: -25, r: 28 },
 	pitch: { id: "pitch", x: -128, z: 52, r: 24 },
 	track: { id: "track", x: 120, z: 176, r: 34 },
+	lookout: { id: "lookout", x: LOOKOUT.x, z: LOOKOUT.z, r: LOOKOUT.top },
 };
 
 interface PathDef {
@@ -50,6 +52,8 @@ interface RingDef {
 type TrailDef = PathDef | RingDef;
 
 const DEFS: TrailDef[] = [
+	// From the head of the valley, zigzagging up the hill behind the town to the lookout
+	{ id: "lookout", junctionZ: 199, side: -1, via: LOOKOUT_VIA, to: "lookout" },
 	// East from the town, between the kiosk and the first house, out to the rover track
 	{ id: "track", junctionZ: 175, side: 1, via: [[44, 175.5], [66, 176.5], [86, 176]], to: "track" },
 	// East, through the pass between Education and SEAM

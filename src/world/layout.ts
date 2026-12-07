@@ -5,6 +5,7 @@ import { CLEARINGS, TRAILS, type ClearingId, type TrailId } from "./lib/trails";
 import { LAKE, LAKE_TERMINAL, PIER, inLake, onPier } from "./lib/lake";
 import { onPitch } from "./lib/pitch";
 import { TRACK, onTrack } from "./lib/track";
+import { LOOKOUT, onDeck, onHill } from "./lib/lookout";
 
 /*
  * Where the town, the signs and the characters go. Everything is placed
@@ -158,6 +159,7 @@ const SIGNS: { z: number; side: -1 | 1; offset: number; kind: SignKind; facing?:
 ];
 
 const at = (z: number, side: number, offset: number) => ({ x: pathX(z) + side * offset, z });
+const xz = ([x, z]: [number, number]) => ({ x, z });
 
 /** Footprint-aware ground placement */
 const place = (
@@ -236,6 +238,9 @@ const placeNpcs = (stations: Station[]): Npc[] => {
 			gear: ["helmet"],
 		},
 		{ kind: "chat", a: { x: TRACK.x - 3, z: TRACK.z + TRACK.radius - TRACK.halfWidth - 4.5 }, count: 3, tint: "", seed: 4.7, extra: true },
+		// The lookout: a robot on the summit, turned to greet whoever comes up the zigzag
+		{ kind: "waver", a: xz(onHill(4.5, 70)), face: Math.atan2(onHill(10, 40)[0] - onHill(4.5, 70)[0], onHill(10, 40)[1] - onHill(4.5, 70)[1]), tint: "#7dd3c0", seed: 14, gear: ["visor", "antenna"] },
+		{ kind: "drone", a: { x: LOOKOUT.x - 14, z: LOOKOUT.z - 22 }, tint: "#cbd5e1", seed: 15, extra: true },
 		// Up the valley
 		{ kind: "walker", a: at(64, -1, 5.2), b: at(44, -1, 5.2), tint: "#c4b5fd", seed: 8, gear: ["lantern"], scale: 0.92, extra: true },
 		{ kind: "walker", a: at(28, 1, 5.4), b: at(6, 1, 5.4), tint: "#8b9bc0", seed: 4, gear: ["visor"] },
@@ -437,6 +442,7 @@ const build = (segments: number) => {
 		onPier(x, z, 0.4) ||
 		onPitch(x, z, 1) ||
 		onTrack(x, z, 0.8) ||
+		onDeck(x, z, 0.6) ||
 		// The AI core's plaza
 		Math.hypot(x - CLEARINGS.core.x, z - CLEARINGS.core.z) < 14.3 || clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
 
