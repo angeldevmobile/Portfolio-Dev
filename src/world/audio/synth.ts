@@ -450,6 +450,165 @@ const goalSound = () =>
 		flutter.start();
 	});
 
+/*
+ * Robot small talk: the same voice box as the greetings, lower and softer,
+ * in phrases with a tune of their own (a question rises, a statement falls).
+ */
+const chatter = () =>
+	Promise.all([
+		// "ba-di-dee?" a question
+		babble(
+			[
+				{ at: 0, len: 0.09, f0: [420, 450], vowel: [0.5, 0.3] },
+				{ at: 0.12, len: 0.09, f0: [450, 430], vowel: [0.2, 0.6] },
+				{ at: 0.25, len: 0.24, f0: [440, 720], vowel: [0.5, 1] },
+			],
+			11,
+		),
+		// "da-du-doh." a statement
+		babble(
+			[
+				{ at: 0, len: 0.1, f0: [520, 500], vowel: [0.6, 0.5] },
+				{ at: 0.13, len: 0.1, f0: [500, 460], vowel: [0.3, 0.2] },
+				{ at: 0.27, len: 0.26, f0: [460, 320], vowel: [0.5, 0.1] },
+			],
+			12,
+		),
+		// "he-he-he-he" a giggle
+		babble(
+			[0, 1, 2, 3].map((i) => ({ at: i * 0.11, len: 0.075, f0: [640 - i * 30, 600 - i * 30] as [number, number], vowel: [0.95, 0.85] as [number, number] })),
+			13,
+		),
+		// "hmm… eh?" thinking, then curious
+		babble(
+			[
+				{ at: 0, len: 0.34, f0: [300, 330], vowel: [0.05, 0.12] },
+				{ at: 0.42, len: 0.16, f0: [420, 600], vowel: [0.6, 0.9] },
+			],
+			14,
+		),
+		// "wee-oo!" impressed
+		babble(
+			[
+				{ at: 0, len: 0.18, f0: [600, 920], vowel: [0.9, 1] },
+				{ at: 0.2, len: 0.26, f0: [900, 480], vowel: [0.3, 0.05] },
+			],
+			15,
+		),
+		// A longer ramble
+		babble(
+			[
+				{ at: 0, len: 0.08, f0: [480, 500], vowel: [0.5, 0.7] },
+				{ at: 0.1, len: 0.08, f0: [520, 470], vowel: [0.9, 0.4] },
+				{ at: 0.2, len: 0.1, f0: [470, 540], vowel: [0.2, 0.6] },
+				{ at: 0.33, len: 0.08, f0: [540, 500], vowel: [0.7, 0.9] },
+				{ at: 0.44, len: 0.2, f0: [500, 420], vowel: [0.5, 0.2] },
+			],
+			16,
+		),
+	]);
+
+/** The data lake: water lapping at the shore in slow swells, now and then a bubble */
+const lakeAmbient = () =>
+	render(
+		AMBIENT_SECONDS,
+		(ctx, out) => {
+			const rand = rng(21);
+			const total = AMBIENT_SECONDS + LOOP_FADE;
+			const src = noise(ctx, total, 21);
+			const bp = ctx.createBiquadFilter();
+			bp.type = "bandpass";
+			bp.Q.value = 0.8;
+			bp.frequency.setValueCurveAtTime(wander(rand, 30, 380, 900), 0, total);
+			const g = ctx.createGain();
+			// Waves: a swell every couple of seconds
+			const swells = new Float32Array(200);
+			for (let i = 0; i < swells.length; i++) {
+				const t = (i / swells.length) * total;
+				swells[i] = 0.05 + 0.2 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.6 + Math.sin(t * 0.7) * 1.5), 2);
+			}
+			g.gain.setValueCurveAtTime(swells, 0, total);
+			src.connect(bp).connect(g).connect(out);
+			src.start();
+			// Bubbles: tiny rising sine blips
+			for (let i = 0; i < 9; i++) {
+				const at = rand() * AMBIENT_SECONDS;
+				const osc = ctx.createOscillator();
+				const f0 = 500 + rand() * 500;
+				osc.frequency.setValueAtTime(f0, at);
+				osc.frequency.exponentialRampToValueAtTime(f0 * 2.2, at + 0.07);
+				const bg = ctx.createGain();
+				bg.gain.setValueAtTime(0, at);
+				bg.gain.linearRampToValueAtTime(0.05, at + 0.01);
+				bg.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
+				osc.connect(bg).connect(out);
+				osc.start(at);
+				osc.stop(at + 0.12);
+			}
+		},
+		LOOP_FADE,
+	);
+
+/** The AI core: a deep electric hum that breathes, with data chirps flickering over it */
+const coreAmbient = () =>
+	render(
+		AMBIENT_SECONDS,
+		(ctx, out) => {
+			const rand = rng(31);
+			const total = AMBIENT_SECONDS + LOOP_FADE;
+			const lp = ctx.createBiquadFilter();
+			lp.type = "lowpass";
+			lp.frequency.value = 700;
+			const hum = ctx.createGain();
+			hum.gain.setValueCurveAtTime(wander(rand, 20, 0.6, 1), 0, total);
+			hum.connect(lp).connect(out);
+			for (const [type, f, level] of [
+				["sine", 55, 0.2],
+				["sawtooth", 110, 0.035],
+				["sine", 165, 0.05],
+				["triangle", 220.5, 0.025],
+			] as const) {
+				const osc = ctx.createOscillator();
+				osc.type = type;
+				osc.frequency.value = f;
+				const g = ctx.createGain();
+				g.gain.value = level;
+				osc.connect(g).connect(hum);
+				osc.start();
+			}
+			// Data: quick high blips in little bursts
+			for (let i = 0; i < 14; i++) {
+				const at = rand() * AMBIENT_SECONDS;
+				const n = 2 + Math.floor(rand() * 4);
+				const base = 1400 + rand() * 1800;
+				for (let k = 0; k < n; k++) tone(ctx, out, "sine", base * (1 + (rand() - 0.5) * 0.5), at + k * 0.06, 0.05, 0.018);
+			}
+		},
+		LOOP_FADE,
+	);
+
+/** High up: a fuller wind that whistles through the gaps, in gusts */
+const summitWind = () =>
+	render(
+		AMBIENT_SECONDS,
+		(ctx, out) => {
+			const rand = rng(41);
+			const total = AMBIENT_SECONDS + LOOP_FADE;
+			wind(ctx, out, total, 900, 0.32, 41);
+			// The whistle: narrow band of noise sliding about
+			const src = noise(ctx, total, 42);
+			const bp = ctx.createBiquadFilter();
+			bp.type = "bandpass";
+			bp.Q.value = 9;
+			bp.frequency.setValueCurveAtTime(wander(rand, 26, 500, 1300), 0, total);
+			const g = ctx.createGain();
+			g.gain.setValueCurveAtTime(wander(rand, 26, 0, 0.5), 0, total);
+			src.connect(bp).connect(g).connect(out);
+			src.start();
+		},
+		LOOP_FADE,
+	);
+
 /** Crossing the start line: the clock is running (a race-light "go" blip) */
 const lapGo = () =>
 	render(0.8, (ctx, out) => {
@@ -473,10 +632,12 @@ const lapDone = () =>
 	});
 
 export type GreetName = "greet0" | "greet1" | "greet2" | "greet3";
-export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine" | "pickup" | "fanfare" | "goal" | "lapGo" | "lap" | GreetName;
+export type ChatterName = "chat0" | "chat1" | "chat2" | "chat3" | "chat4" | "chat5";
+export type BedName = "lakeBed" | "coreBed" | "windBed";
+export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine" | "pickup" | "fanfare" | "goal" | "lapGo" | "lap" | GreetName | ChatterName | BedName;
 
 export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
-	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl, pickupUrl, fanfareUrl, greets, goalUrl, lapGoUrl, lapUrl] = await Promise.all([
+	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl, pickupUrl, fanfareUrl, greets, goalUrl, lapGoUrl, lapUrl, chats, lakeBed, coreBed, windBed] = await Promise.all([
 		nightAmbient(),
 		dayAmbient(),
 		unlock(),
@@ -490,6 +651,10 @@ export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
 		goalSound(),
 		lapGo(),
 		lapDone(),
+		chatter(),
+		lakeAmbient(),
+		coreAmbient(),
+		summitWind(),
 	]);
 	return {
 		night,
@@ -504,6 +669,10 @@ export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
 		goal: goalUrl,
 		lapGo: lapGoUrl,
 		lap: lapUrl,
+		lakeBed,
+		coreBed,
+		windBed,
+		...(Object.fromEntries(chats.map((u, i) => [`chat${i}`, u])) as Record<ChatterName, string>),
 		greet0: greets[0],
 		greet1: greets[1],
 		greet2: greets[2],

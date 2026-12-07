@@ -1,5 +1,5 @@
 import { Howl, Howler } from "howler";
-import { synthesizeAll, type GreetName, type SoundName } from "./synth";
+import { synthesizeAll, type ChatterName, type GreetName, type SoundName } from "./synth";
 
 /*
  * Howler side of the world's sound: the synthesised clips become Howls.
@@ -7,7 +7,7 @@ import { synthesizeAll, type GreetName, type SoundName } from "./synth";
  * the rest are one-shots.
  */
 
-const LOOPS: SoundName[] = ["night", "day", "engine"];
+const LOOPS: SoundName[] = ["night", "day", "engine", "lakeBed", "coreBed", "windBed"];
 const ONE_SHOT_VOLUME: Partial<Record<SoundName, number>> = { unlock: 0.7, open: 0.5, close: 0.4, chime: 0.55, pickup: 0.6, fanfare: 0.7, goal: 0.75, lapGo: 0.5, lap: 0.6 };
 
 let howls: Partial<Record<SoundName, Howl>> = {};
@@ -55,23 +55,52 @@ export const playSound = (name: SoundName) => {
 };
 
 const GREETS: GreetName[] = ["greet0", "greet1", "greet2", "greet3"];
-const GREET_RANGE = 16;
+const GREET_RANGE = 20;
 const GREET_GAP_MS = 1400;
 let lastGreet = 0;
+/** Louder close by, quieter further away (never quite silent inside the range) */
+const falloff = (distance: number, range: number, level: number) => level * (1 - distance / range) ** 1.5 + level * 0.12;
+/** A slightly different pitch per robot */
+const voiceRate = (seed: number) => 0.9 + (((seed * 7.3) % 1) + 1) % 1 * 0.24;
+
 /**
  * A robot says hello, `distance` metres from the explorer: quieter further
- * away, and never two on top of each other.
+ * away, and never two on top of each other. With `reply`, a second robot
+ * answers with another hello a moment later (a huddle greeting together).
  */
-export const greet = (seed: number, distance: number) => {
+export const greet = (seed: number, distance: number, reply = false) => {
 	const now = performance.now();
 	if (now - lastGreet < GREET_GAP_MS || distance > GREET_RANGE) return;
-	const h = howls[GREETS[Math.abs(Math.floor(seed)) % GREETS.length]];
+	const pick = Math.abs(Math.floor(seed)) % GREETS.length;
+	const h = howls[GREETS[pick]];
 	if (!h) return;
 	lastGreet = now;
 	const id = h.play();
-	h.volume(0.55 * (1 - distance / GREET_RANGE) ** 1.5 + 0.05, id);
-	// A slightly different pitch per robot
-	h.rate(0.92 + ((seed * 7.3) % 1) * 0.2, id);
+	h.volume(falloff(distance, GREET_RANGE, 0.8), id);
+	h.rate(voiceRate(seed), id);
+	if (!reply) return;
+	window.setTimeout(() => {
+		const r = howls[GREETS[(pick + 1 + (Math.abs(Math.floor(seed * 3)) % 3)) % GREETS.length]];
+		if (!r) return;
+		const rid = r.play();
+		r.volume(falloff(distance, GREET_RANGE, 0.6), rid);
+		r.rate(voiceRate(seed + 1.7), rid);
+	}, 480);
+};
+
+const CHATTERS: ChatterName[] = ["chat0", "chat1", "chat2", "chat3", "chat4", "chat5"];
+const CHAT_RANGE = 18;
+let lastChat = 0;
+/** Robots talking among themselves: `line` picks the phrase, `seed` the speaker's voice */
+export const chatter = (seed: number, line: number, distance: number) => {
+	const now = performance.now();
+	if (now - lastChat < 700 || distance > CHAT_RANGE || now - lastGreet < 900) return;
+	const h = howls[CHATTERS[Math.abs(Math.floor(line)) % CHATTERS.length]];
+	if (!h) return;
+	lastChat = now;
+	const id = h.play();
+	h.volume(falloff(distance, CHAT_RANGE, 0.42), id);
+	h.rate(voiceRate(seed), id);
 };
 
 const lastVolume: Partial<Record<SoundName, number>> = {};

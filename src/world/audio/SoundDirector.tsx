@@ -5,6 +5,19 @@ import type { Followable } from "../CameraRig";
 import { dayBlend, useWorld } from "../state";
 import { voiceSpeaking } from "./voice";
 import { loadSounds, playSound, setLoopRate, setLoopVolume, setMuted, soundsLoaded, unloadSounds } from "./sound";
+import { LAKE } from "../lib/lake";
+import { CLEARINGS } from "../lib/trails";
+import { LOOKOUT } from "../lib/lookout";
+
+const smooth = (a: number, b: number, x: number) => {
+	const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+	return t * t * (3 - 2 * t);
+};
+
+/** Places with a sound of their own, louder the closer the explorer is */
+const LAKE_LEVEL = 0.85;
+const CORE_LEVEL = 0.26;
+const WIND_LEVEL = 0.5;
 
 /*
  * Ties the sound to the world: ambient night/day beds that crossfade with
@@ -79,6 +92,16 @@ const SoundDirector: React.FC<Props> = ({ follow, driving }) => {
 		const t = dayBlend.value;
 		setLoopVolume("night", NIGHT_LEVEL * (1 - t) * duck.current);
 		setLoopVolume("day", DAY_LEVEL * t * duck.current);
+
+		// Water at the lake, the hum of the AI core, wind on the lookout's summit
+		if (p) {
+			const lake = Math.hypot(p.x - LAKE.x, p.z - LAKE.z);
+			setLoopVolume("lakeBed", LAKE_LEVEL * (1 - smooth(LAKE.waterR, LAKE.waterR + 34, lake)) * duck.current);
+			const core = Math.hypot(p.x - CLEARINGS.core.x, p.z - CLEARINGS.core.z);
+			setLoopVolume("coreBed", CORE_LEVEL * (1 - smooth(8, 46, core)) * duck.current);
+			const hill = Math.hypot(p.x - LOOKOUT.x, p.z - LOOKOUT.z);
+			setLoopVolume("windBed", WIND_LEVEL * smooth(LOOKOUT.h * 0.35, LOOKOUT.h, p.y) * (1 - smooth(30, 60, hill)) * duck.current);
+		}
 
 		const k = Math.min(1, speed.current / 12);
 		setLoopVolume("engine", driving ? (0.07 + k * 0.28) * duck.current : 0);

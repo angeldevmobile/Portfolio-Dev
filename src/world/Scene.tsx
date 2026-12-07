@@ -7,6 +7,7 @@ import type { EcctrlHandle } from "ecctrl";
 import type { EcctrlVehicleHandle } from "ecctrl/vehicle";
 import Terrain from "./Terrain";
 import Sky from "./Sky";
+import ShootingStars from "./ShootingStars";
 import Player, { SPAWN_POSITION } from "./Player";
 import Rover, { Headlights } from "./Rover";
 import Buildings from "./props/Buildings";
@@ -234,6 +235,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 		<>
 			<TimeOfDay lightPosition={lightPosition} />
 			<Sky direction={moonDirection} stars={quality.stars} />
+			<ShootingStars />
 			<Constellations zoneIds={STATION_ZONES} />
 
 			{/* Stepped by hand, see PhysicsStepper */}

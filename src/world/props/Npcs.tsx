@@ -6,7 +6,7 @@ import type { Followable } from "../CameraRig";
 import { PALETTE } from "../palette";
 import { useWorld } from "../state";
 import { LAKE, inLake, onPier } from "../lib/lake";
-import { greet } from "../audio/sound";
+import { chatter, greet } from "../audio/sound";
 
 /*
  * The robots who live here: little service bots (smaller than the explorer)
@@ -826,6 +826,7 @@ const Chat: React.FC<Props> = ({ npc, surface, follow }) => {
 		[n, npc.seed, npc.a.x, npc.a.z, surface, cy],
 	);
 	const last = useRef("");
+	const lastTurn = useRef(-1);
 
 	useFrame(({ clock, camera }) => {
 		const g = group.current;
@@ -834,12 +835,18 @@ const Chat: React.FC<Props> = ({ npc, surface, follow }) => {
 		const p = follow.current?.currPos;
 		const d = p ? Math.hypot(p.x - npc.a.x, p.z - npc.a.z) : 1e4;
 		const notice = d < 6;
-		if (notice && !shared.notice) greet(npc.seed * 3, d);
+		// Noticing the explorer, the huddle says hello together
+		if (notice && !shared.notice) greet(npc.seed * 3, d, n > 1);
 		shared.notice = notice;
 		if (p) [shared.px, shared.pz] = [p.x, p.z];
 		const turnLen = 2.6;
 		const k = Math.floor((time + npc.seed * 3) / turnLen);
 		shared.speaker = shared.notice ? 0 : k % n;
+		// Each new line in the conversation is heard, in that robot's own voice
+		if (!shared.notice && k !== lastTurn.current) {
+			if (lastTurn.current !== -1) chatter(npc.seed * 5 + shared.speaker * 2.3, k * 3 + Math.floor(npc.seed), d);
+			lastTurn.current = k;
+		}
 		const icon = shared.notice ? WAVE_ICON : ICONS[(k * 3 + Math.floor(npc.seed)) % ICONS.length];
 		const sp = bubble.current;
 		if (sp) {
