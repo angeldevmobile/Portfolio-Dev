@@ -10,6 +10,8 @@ export const profile = {
 		github: "https://github.com/angeldevmobile",
 		linkedin: "https://www.linkedin.com/in/gabriel-zapata-239501287/",
 		productHunt: "https://www.producthunt.com/products/seam-4",
+		/** CV in Spanish, served from public/cv */
+		cv: "/cv/CV_Gabriel_Zapata.pdf",
 	},
 };
 

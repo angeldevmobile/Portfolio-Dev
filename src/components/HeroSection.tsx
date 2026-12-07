@@ -3,6 +3,7 @@ import {
 	FaLinkedin,
 	FaGithub,
 	FaArrowDown,
+	FaFileDownload,
 	FaBriefcase,
 	FaRocket,
 	FaCode,
@@ -622,6 +623,14 @@ const HeroSection: React.FC<HeroSectionProps> = ({ setCurrentSection }) => {
 								<span className="hero-btn-text">{ui.hero.myJourney}</span>
 								<FaArrowDown className="hero-btn-arrow" />
 							</button>
+							<a
+								href={profile.links.cv}
+								download
+								className="hero-btn hero-btn-secondary"
+								title={ui.hero.cvNote}>
+								<FaFileDownload aria-hidden />
+								<span className="hero-btn-text">{ui.hero.downloadCv}</span>
+							</a>
 						</div>
 
 						{/* Social */}

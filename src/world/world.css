@@ -1313,3 +1313,34 @@
   margin-left: -3px;
   opacity: 0.8;
 }
+
+/* CV download: same chip as the time / sound buttons, with a short label */
+.world-cv-btn {
+  display: inline-flex;
+  gap: 6px;
+  width: auto;
+  padding: 0 11px;
+  color: #a5f3fc;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.world-cv-btn svg {
+  font-size: 14px;
+}
+
+.world-cv-btn:hover {
+  transform: translateY(-1px);
+}
+
+@media (max-width: 560px) {
+  .world-cv-btn {
+    width: 38px;
+    padding: 0;
+  }
+
+  .world-cv-btn span {
+    display: none;
+  }
+}

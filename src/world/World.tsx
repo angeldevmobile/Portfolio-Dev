@@ -4,11 +4,12 @@ import { Canvas } from "@react-three/fiber";
 import { KeyboardControls, PerformanceMonitor } from "@react-three/drei";
 import { Joystick, VirtualButton } from "ecctrl/input";
 import { Leva } from "leva";
-import { FaArrowRight, FaCarSide, FaFutbol, FaLock, FaMapMarkedAlt, FaMoon, FaRobot, FaSun, FaTimes, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
+import { FaArrowRight, FaCarSide, FaFileDownload, FaFutbol, FaLock, FaMapMarkedAlt, FaMoon, FaRobot, FaSun, FaTimes, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
 import { PiDroneBold } from "react-icons/pi";
 import LanguageToggle from "../components/LanguageToggle";
 import WorldLoader from "../components/WorldLoader";
 import { useLang } from "../i18n/LanguageContext";
+import { profile } from "../data/profile";
 import Scene, { type Explorer } from "./Scene";
 import { SPAWN, heightAt } from "./lib/terrain";
 import { detectQuality, hasWebGL } from "./lib/quality";
@@ -260,6 +261,10 @@ const World: React.FC = () => {
 						{sound ? <FaVolumeUp aria-hidden /> : <FaVolumeMute aria-hidden />}
 					</button>
 				)}
+				<a href={profile.links.cv} download className="world-time-btn world-cv-btn" aria-label={ui.world.cvLabel} title={ui.world.cvLabel}>
+					<FaFileDownload aria-hidden />
+					<span>{ui.world.cv}</span>
+				</a>
 				<LanguageToggle />
 				<Link to="/simple" className="world-simple-btn" aria-label={ui.world.viewSimple}>
 					<span className="world-simple-long">{ui.world.viewSimple}</span>
