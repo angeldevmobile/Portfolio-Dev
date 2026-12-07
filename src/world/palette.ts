@@ -31,6 +31,8 @@ export interface TimeColors {
 	terrainSlope: string;
 	terrainHigh: string;
 	terrainPeak: string;
+	/** Snow on the high summits (flat-ish faces only; steep rock stays bare) */
+	snow: string;
 	light: string;
 	lightIntensity: number;
 	hemiSky: string;
@@ -56,6 +58,7 @@ export const NIGHT: TimeColors = {
 	terrainSlope: "#33415c",
 	terrainHigh: "#53648a",
 	terrainPeak: "#b3c1dc",
+	snow: "#c3d1ec",
 	light: "#b4c4ff",
 	lightIntensity: 2.8,
 	hemiSky: "#4a5aa8",
@@ -81,6 +84,7 @@ export const DAY: TimeColors = {
 	terrainSlope: "#6c8456",
 	terrainHigh: "#8d8f88",
 	terrainPeak: "#f1f4f8",
+	snow: "#fbfdff",
 	light: "#fff1d6",
 	lightIntensity: 3.6,
 	hemiSky: "#cfe6ff",

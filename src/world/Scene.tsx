@@ -10,7 +10,9 @@ import Sky from "./Sky";
 import ShootingStars from "./ShootingStars";
 import Player, { SPAWN_POSITION } from "./Player";
 import Rover, { Headlights } from "./Rover";
-import Drone, { type DroneHandle } from "./Drone";
+import Drone, { type DroneHandle, type Roof } from "./Drone";
+import Lighthouses from "./Lighthouses";
+import { PAD_R, TOWER_H } from "./lib/lighthouses";
 import Buildings from "./props/Buildings";
 import Signs from "./props/Signs";
 import Npcs from "./props/Npcs";
@@ -206,6 +208,18 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [explorer]);
 
+	// What the drone flies over (roofs, summit towers) or can settle on (the drone ports)
+	const roofs = useMemo<Roof[]>(
+		() => [
+			...layout.buildings.map((b) => ({ x: b.x, z: b.z, r: Math.hypot(b.hw, b.hd) + 0.6, top: b.y + b.h + 1.4 })),
+			...layout.lighthouses.flatMap((lh) => [
+				{ x: lh.x, z: lh.z, r: 1.9, top: lh.y + TOWER_H + 1.4 },
+				{ x: lh.pad.x, z: lh.pad.z, r: PAD_R, top: lh.pad.y + 0.45 },
+			]),
+		],
+		[layout],
+	);
+
 	const scene = useThree((s) => s.scene);
 	// Dev only: lets automated checks move the explorer around (window.__world.teleport(x, z))
 	useEffect(() => {
@@ -279,10 +293,11 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 				<PhysicsStepper />
 			</Physics>
 
+			<Lighthouses lighthouses={layout.lighthouses} full={quality.npcExtras} />
 			<Npcs npcs={layout.npcs} surface={layout.surface} follow={follow} full={quality.npcExtras} />
 			<Headlights rover={rover} on={explorer === "rover"} />
 			{explorer === "drone" && (
-				<Drone key="drone" handle={drone} position={swap.position} yaw={swap.yaw} surface={layout.surface} buildings={layout.buildings} />
+				<Drone key="drone" handle={drone} position={swap.position} yaw={swap.yaw} surface={layout.surface} roofs={roofs} />
 			)}
 
 			<Path segments={quality.terrainSegments} />

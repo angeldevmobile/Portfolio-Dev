@@ -7,6 +7,7 @@ import { onPitch } from "./lib/pitch";
 import { TRACK, onTrack } from "./lib/track";
 import { LOOKOUT, onDeck, onHill } from "./lib/lookout";
 import { GARDEN, inGarden } from "./lib/garden";
+import { placeLighthouses } from "./lib/lighthouses";
 
 /*
  * Where the town, the signs and the characters go. Everything is placed
@@ -462,8 +463,9 @@ const build = (segments: number) => {
 		Math.hypot(x - CLEARINGS.core.x, z - CLEARINGS.core.z) < 14.3 || clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
 
 	const fragments = placeFragments(surface);
+	const lighthouses = placeLighthouses(surface, STATION_ZONES);
 
-	return { buildings, signs, npcs, stations, extraStations, fragments, blocked, surface };
+	return { buildings, signs, npcs, stations, extraStations, fragments, lighthouses, blocked, surface };
 };
 
 export const getLayout = (segments: number) => {

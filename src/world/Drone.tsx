@@ -5,7 +5,6 @@ import { useKeyboardControls } from "@react-three/drei";
 import { useButtonStore, useJoystickStore } from "ecctrl/input";
 import { DOWN_BUTTON_ID, JOYSTICK_ID, JUMP_BUTTON_ID, type Control } from "./controls";
 import type { Followable } from "./CameraRig";
-import type { Building } from "./layout";
 import { DroneBody, spinRotors } from "./props/droneModel";
 import { WORLD_SIZE } from "./lib/terrain";
 import { isPaused, useWorld } from "./state";
@@ -34,8 +33,6 @@ const CLIMB = 9;
 /** Height above the ground it never goes under, and the most it can rise above it */
 const MIN_CLEAR = 1.6;
 const MAX_CLEAR = 70;
-/** Over roofs: stays this far above them */
-const ROOF_CLEAR = 1.4;
 /** Looks this far ahead (s) for rising ground, so it lifts before a slope instead of into it */
 const LOOK_AHEAD = 0.5;
 /** Stays inside the mountains that ring the world */
@@ -48,6 +45,13 @@ const SCALE = 1.4;
 
 const IDLE: Record<Control, boolean> = { forward: false, backward: false, leftward: false, rightward: false, jump: false, run: false };
 
+export interface Roof {
+	x: number;
+	z: number;
+	r: number;
+	top: number;
+}
+
 interface DroneProps {
 	handle: React.RefObject<DroneHandle | null>;
 	position: [number, number, number];
@@ -55,11 +59,11 @@ interface DroneProps {
 	yaw: number;
 	/** Ground height under a point (the rendered terrain) */
 	surface: (x: number, z: number) => number;
-	/** Rooftops it lifts over */
-	buildings: Building[];
+	/** Solids it lifts over or settles on: a circle and the lowest it may fly there (a roof plus clearance, a pad to land on) */
+	roofs: Roof[];
 }
 
-const Drone: React.FC<DroneProps> = ({ handle, position, yaw, surface, buildings }) => {
+const Drone: React.FC<DroneProps> = ({ handle, position, yaw, surface, roofs }) => {
 	const [, getKeys] = useKeyboardControls<Control>();
 	const root = useRef<THREE.Group>(null);
 	const heading = useRef<THREE.Group>(null);
@@ -83,21 +87,17 @@ const Drone: React.FC<DroneProps> = ({ handle, position, yaw, surface, buildings
 		[],
 	);
 
-	// Rooftops as circles, cheap to test every frame
-	const roofs = useMemo(
-		() => buildings.map((b) => ({ x: b.x, z: b.z, r: Math.hypot(b.hw, b.hd) + 0.6, top: b.y + b.h + ROOF_CLEAR })),
-		[buildings],
-	);
-
 	/** Lowest it may fly at a point: the ground, or a roof under it */
 	const floorAt = (x: number, z: number) => {
-		let f = surface(x, z) + MIN_CLEAR;
+		const ground = surface(x, z);
+		// Over a solid its own floor rules (a pad lets it settle lower than the usual clearance)
+		let solid = -Infinity;
 		for (const r of roofs) {
 			const dx = x - r.x;
 			const dz = z - r.z;
-			if (dx * dx + dz * dz < r.r * r.r) f = Math.max(f, r.top);
+			if (dx * dx + dz * dz < r.r * r.r) solid = Math.max(solid, r.top);
 		}
-		return f;
+		return solid > -Infinity ? Math.max(solid, ground + 0.5) : ground + MIN_CLEAR;
 	};
 
 	useEffect(() => {
