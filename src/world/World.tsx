@@ -4,7 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { KeyboardControls, PerformanceMonitor } from "@react-three/drei";
 import { Joystick, VirtualButton } from "ecctrl/input";
 import { Leva } from "leva";
-import { FaArrowRight, FaCarSide, FaMapMarkedAlt, FaMoon, FaRobot, FaSun, FaTimes, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
+import { FaArrowRight, FaCarSide, FaFutbol, FaMapMarkedAlt, FaMoon, FaRobot, FaSun, FaTimes, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
 import LanguageToggle from "../components/LanguageToggle";
 import WorldLoader from "../components/WorldLoader";
 import { useLang } from "../i18n/LanguageContext";
@@ -100,6 +100,16 @@ const World: React.FC = () => {
 		const t = window.setTimeout(() => setFragmentNote(null), fragmentNote === FRAGMENT_COUNT ? 4500 : 2600);
 		return () => window.clearTimeout(t);
 	}, [fragmentNote]);
+
+	// "Goal!" for a moment after each goal on the pitch
+	const goals = useWorld((s) => s.goals);
+	const [goalNote, setGoalNote] = useState(false);
+	useEffect(() => {
+		if (!goals) return;
+		setGoalNote(true);
+		const t = window.setTimeout(() => setGoalNote(false), 2400);
+		return () => window.clearTimeout(t);
+	}, [goals]);
 
 	// Placeholder until the camera rig takes over on the first frame
 	const cameraPosition = useMemo<[number, number, number]>(
@@ -292,6 +302,15 @@ const World: React.FC = () => {
 						<CrystalIcon /> {ui.world.fragmentFound} · {fragmentNote} / {FRAGMENT_COUNT}
 					</span>
 					{fragmentNote === FRAGMENT_COUNT && <strong>{ui.world.goldUnlocked}</strong>}
+				</div>
+			)}
+
+			{goalNote && (
+				<div className="world-toast world-toast--goal" role="status" key={`g${goals}`}>
+					<span>
+						<FaFutbol aria-hidden /> {ui.world.pitch.goals} · {goals}
+					</span>
+					<strong>{ui.world.pitch.goal}</strong>
 				</div>
 			)}
 

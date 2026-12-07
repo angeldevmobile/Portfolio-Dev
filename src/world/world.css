@@ -1213,3 +1213,14 @@
   width: 1em;
   height: 1em;
 }
+
+.world-toast--goal span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.world-toast--goal strong {
+  font-size: 30px;
+  letter-spacing: 0.06em;
+}

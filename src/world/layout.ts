@@ -1,8 +1,9 @@
 import { pathX, zonePeaks } from "./lib/terrain";
 import { surfaceHeightFn } from "./lib/surface";
 import { zones, type ZoneKind } from "./zones";
-import { CLEARINGS, TRAILS, type TrailId } from "./lib/trails";
+import { CLEARINGS, TRAILS, type ClearingId, type TrailId } from "./lib/trails";
 import { LAKE, LAKE_TERMINAL, PIER, inLake, onPier } from "./lib/lake";
+import { onPitch } from "./lib/pitch";
 
 /*
  * Where the town, the signs and the characters go. Everything is placed
@@ -40,7 +41,7 @@ export interface SignLine {
 	arrow: "←" | "→" | "↑";
 	label: TrailId | "orion";
 	/** Smaller second line, e.g. where the trail ends up */
-	note?: TrailId;
+	note?: TrailId | ClearingId;
 }
 export interface Sign extends Placed {
 	kind: SignKind;
@@ -423,6 +424,7 @@ const build = (segments: number) => {
 	const blocked = (x: number, z: number) =>
 		inLake(x, z, 0.8) ||
 		onPier(x, z, 0.4) ||
+		onPitch(x, z, 1) ||
 		// The AI core's plaza
 		Math.hypot(x - CLEARINGS.core.x, z - CLEARINGS.core.z) < 14.3 || clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
 

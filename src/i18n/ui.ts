@@ -155,6 +155,7 @@ const en = {
 		fragments: "Data fragments",
 		fragmentFound: "Data fragment",
 		goldUnlocked: "Golden robot unlocked!",
+		pitch: { goals: "Goals", goal: "Goal!" },
 		terminal: {
 			online: "online",
 			close: "Close terminal",
@@ -217,6 +218,7 @@ const en = {
 			core: "AI core",
 			west: "West trail",
 			lakeRing: "Lake circuit",
+			pitch: "Football pitch",
 			orion: "Orion",
 			town: "Town",
 			soon: "coming soon",
@@ -390,6 +392,7 @@ const es: typeof en = {
 		fragments: "Fragmentos de datos",
 		fragmentFound: "Fragmento de datos",
 		goldUnlocked: "¡Robot dorado desbloqueado!",
+		pitch: { goals: "Goles", goal: "¡Gol!" },
 		terminal: {
 			online: "en línea",
 			close: "Cerrar terminal",
@@ -452,6 +455,7 @@ const es: typeof en = {
 			core: "Núcleo de IA",
 			west: "Sendero del oeste",
 			lakeRing: "Circuito del lago",
+			pitch: "Cancha de fútbol",
 			orion: "Orion",
 			town: "Pueblo",
 			soon: "próximamente",

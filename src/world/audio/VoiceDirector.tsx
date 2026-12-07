@@ -20,6 +20,7 @@ const BARRIER_NOTICE = 24;
 const ORION_NOTICE = 20;
 const LAKE_NOTICE = CLEARINGS.lake.r + 4;
 const CORE_NOTICE = PLAZA_R + 8;
+const PITCH_NOTICE = CLEARINGS.pitch.r;
 const IDLE_SECONDS = 30;
 
 interface Props {
@@ -76,6 +77,7 @@ const VoiceDirector: React.FC<Props> = ({ follow, stations }) => {
 		}
 		if (near(CLEARINGS.lake.x, CLEARINGS.lake.z, LAKE_NOTICE)) say("lake");
 		if (near(CLEARINGS.core.x, CLEARINGS.core.z, CORE_NOTICE)) say("core");
+		if (near(CLEARINGS.pitch.x, CLEARINGS.pitch.z, PITCH_NOTICE)) say("pitch");
 	});
 
 	return null;

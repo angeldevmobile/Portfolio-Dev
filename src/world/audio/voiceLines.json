@@ -55,5 +55,16 @@
 		"speak": {
 			"es": "Los encontraste todos. ¡Mira, ahora brillo en dorado!"
 		}
+	},
+	"pitch": {
+		"es": "La cancha de fútbol. Empuja el balón hasta el arco.",
+		"en": "The football pitch. Push the ball into the goal."
+	},
+	"goal": {
+		"es": "¡Gol! El fútbol es uno de mis pasatiempos favoritos.",
+		"en": "Goal! Football is one of my favourite hobbies.",
+		"speak": {
+			"es": "Gol. El fútbol es uno de mis pasatiempos favoritos."
+		}
 	}
 }

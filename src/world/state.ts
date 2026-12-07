@@ -50,6 +50,10 @@ interface WorldState {
 	fragments: Record<string, true>;
 	collect: (id: string) => void;
 
+	/** Goals scored on the football pitch */
+	goals: number;
+	scoreGoal: () => void;
+
 	/** Map view: the camera rises over the whole range, controls pause */
 	overview: boolean;
 	setOverview: (overview: boolean) => void;
@@ -92,6 +96,9 @@ export const useWorld = create<WorldState>((set) => ({
 
 	fragments: {},
 	collect: (id) => set((s) => (s.fragments[id] ? s : { fragments: { ...s.fragments, [id]: true } })),
+
+	goals: 0,
+	scoreGoal: () => set((s) => ({ goals: s.goals + 1 })),
 
 	overview: false,
 	// Opening the map closes any terminal: the camera goes straight up from its shot

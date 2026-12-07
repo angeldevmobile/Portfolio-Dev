@@ -2,7 +2,7 @@ import React, { useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { FaCheck, FaLock } from "react-icons/fa";
+import { FaCheck, FaLock, FaFutbol } from "react-icons/fa";
 import { useLang } from "../i18n/LanguageContext";
 import type { Station } from "./layout";
 import type { Followable } from "./CameraRig";
@@ -93,6 +93,15 @@ const MapMarkers: React.FC<{ stations: Station[]; follow: React.RefObject<Follow
 					</Html>
 				);
 			})}
+			{/* Places off the trails' ends */}
+			<Html position={[CLEARINGS.pitch.x, heightAt(CLEARINGS.pitch.x, CLEARINGS.pitch.z) + 4, CLEARINGS.pitch.z]} zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}>
+				<div className="map-label map-label--trail map-label--explored">
+					<span className="map-label-icon" aria-hidden>
+						<FaFutbol />
+					</span>
+					<span className="map-label-text">{ui.world.trails.pitch}</span>
+				</div>
+			</Html>
 			<group ref={you}>
 				<Html zIndexRange={[2, 1]} style={{ pointerEvents: "none" }}>
 					<div className="map-you">

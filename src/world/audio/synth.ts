@@ -399,11 +399,62 @@ const fanfare = () =>
 		[1318.5, 1568].forEach((f) => tone(ctx, wet, "sine", f, 0.5, 1.8, 0.06));
 	});
 
+/** A goal: a stadium horn over a swell of (synthetic) cheering */
+const goalSound = () =>
+	render(3, (ctx, out) => {
+		const wet = echo(ctx, out, 0.16, 0.3);
+		// Horn: two detuned saws through a low-pass, a fifth apart
+		for (const [f, at] of [
+			[233.08, 0],
+			[349.23, 0],
+			[233.08, 0.55],
+			[349.23, 0.55],
+		] as const) {
+			for (const detune of [-6, 6]) {
+				const osc = ctx.createOscillator();
+				osc.type = "sawtooth";
+				osc.frequency.value = f;
+				osc.detune.value = detune;
+				const lp = ctx.createBiquadFilter();
+				lp.type = "lowpass";
+				lp.frequency.value = 1400;
+				const g = ctx.createGain();
+				const len = at ? 0.9 : 0.4;
+				g.gain.setValueAtTime(0, at);
+				g.gain.linearRampToValueAtTime(0.05, at + 0.04);
+				g.gain.setValueAtTime(0.05, at + len - 0.1);
+				g.gain.linearRampToValueAtTime(0, at + len);
+				osc.connect(lp).connect(g).connect(wet);
+				osc.start(at);
+				osc.stop(at + len + 0.05);
+			}
+		}
+		// Cheering: band-passed noise that swells and fades, with a flutter
+		const crowd = noise(ctx, 3, 9);
+		const bp = ctx.createBiquadFilter();
+		bp.type = "bandpass";
+		bp.frequency.value = 1100;
+		bp.Q.value = 0.6;
+		const g = ctx.createGain();
+		g.gain.setValueAtTime(0, 0);
+		g.gain.linearRampToValueAtTime(0.32, 0.5);
+		g.gain.linearRampToValueAtTime(0.22, 1.6);
+		g.gain.linearRampToValueAtTime(0, 2.9);
+		const flutter = ctx.createOscillator();
+		flutter.frequency.value = 6;
+		const depth = ctx.createGain();
+		depth.gain.value = 0.06;
+		flutter.connect(depth).connect(g.gain);
+		crowd.connect(bp).connect(g).connect(out);
+		crowd.start();
+		flutter.start();
+	});
+
 export type GreetName = "greet0" | "greet1" | "greet2" | "greet3";
-export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine" | "pickup" | "fanfare" | GreetName;
+export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine" | "pickup" | "fanfare" | "goal" | GreetName;
 
 export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
-	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl, pickupUrl, fanfareUrl, greets] = await Promise.all([
+	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl, pickupUrl, fanfareUrl, greets, goalUrl] = await Promise.all([
 		nightAmbient(),
 		dayAmbient(),
 		unlock(),
@@ -414,6 +465,7 @@ export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
 		pickup(),
 		fanfare(),
 		greetings(),
+		goalSound(),
 	]);
 	return {
 		night,
@@ -425,6 +477,7 @@ export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
 		engine: engineUrl,
 		pickup: pickupUrl,
 		fanfare: fanfareUrl,
+		goal: goalUrl,
 		greet0: greets[0],
 		greet1: greets[1],
 		greet2: greets[2],

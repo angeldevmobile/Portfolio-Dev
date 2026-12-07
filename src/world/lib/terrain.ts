@@ -3,6 +3,7 @@ import { PATH_END_Z, PATH_START_Z, zones } from "../zones";
 import { pathX } from "./pathLine";
 import { trailMask } from "./trails";
 import { lakeShape } from "./lake";
+import { pitchShape } from "./pitch";
 
 export { pathX };
 
@@ -103,7 +104,8 @@ export const heightAt = (x: number, z: number) => {
 	h += smoothstep(0.78, 1, edge) * 75 * (0.7 + 0.3 * ridged(x * 0.015, z * 0.015, 2));
 
 	// The data lake's basin, in the clearing at the end of the east trail
-	return lakeShape(x, z, h);
+	// …and the football pitch, levelled beside the west trail
+	return pitchShape(x, z, lakeShape(x, z, h));
 };
 
 /** Where the explorer starts: the south end of the path */

@@ -11,7 +11,7 @@ import { pathX } from "./pathLine";
  */
 
 export type TrailId = "lake" | "core" | "west" | "lakeRing";
-export type ClearingId = "lake" | "core";
+export type ClearingId = "lake" | "core" | "pitch";
 
 export interface Clearing {
 	id: ClearingId;
@@ -21,10 +21,11 @@ export interface Clearing {
 	r: number;
 }
 
-/** Destinations: the data lake (east) and the AI core (west) */
+/** Destinations: the data lake (east), the AI core (west) and the football pitch (beside the west trail) */
 export const CLEARINGS: Record<ClearingId, Clearing> = {
 	lake: { id: "lake", x: 165, z: 95, r: 30 },
 	core: { id: "core", x: -165, z: -25, r: 28 },
+	pitch: { id: "pitch", x: -128, z: 52, r: 24 },
 };
 
 interface PathDef {
