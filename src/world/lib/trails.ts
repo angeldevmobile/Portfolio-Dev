@@ -10,8 +10,8 @@ import { pathX } from "./pathLine";
  * Pure data and maths, no three.js: the terrain height field imports it.
  */
 
-export type TrailId = "lake" | "core" | "west" | "lakeRing";
-export type ClearingId = "lake" | "core" | "pitch";
+export type TrailId = "lake" | "core" | "west" | "lakeRing" | "track";
+export type ClearingId = "lake" | "core" | "pitch" | "track";
 
 export interface Clearing {
 	id: ClearingId;
@@ -21,11 +21,12 @@ export interface Clearing {
 	r: number;
 }
 
-/** Destinations: the data lake (east), the AI core (west) and the football pitch (beside the west trail) */
+/** Destinations: the data lake (east), the AI core (west), the football pitch (beside the west trail) and the rover track (east of the town) */
 export const CLEARINGS: Record<ClearingId, Clearing> = {
 	lake: { id: "lake", x: 165, z: 95, r: 30 },
 	core: { id: "core", x: -165, z: -25, r: 28 },
 	pitch: { id: "pitch", x: -128, z: 52, r: 24 },
+	track: { id: "track", x: 120, z: 176, r: 34 },
 };
 
 interface PathDef {
@@ -49,6 +50,8 @@ interface RingDef {
 type TrailDef = PathDef | RingDef;
 
 const DEFS: TrailDef[] = [
+	// East from the town, between the kiosk and the first house, out to the rover track
+	{ id: "track", junctionZ: 175, side: 1, via: [[44, 175.5], [66, 176.5], [86, 176]], to: "track" },
 	// East, through the pass between Education and SEAM
 	{ id: "lake", junctionZ: 88, side: 1, via: [[42, 87], [82, 90], [112, 95], [134, 95.8], [144, 95.4]], to: "lake" },
 	// Round the data lake, crossing the end of the east trail

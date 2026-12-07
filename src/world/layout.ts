@@ -4,6 +4,7 @@ import { zones, type ZoneKind } from "./zones";
 import { CLEARINGS, TRAILS, type ClearingId, type TrailId } from "./lib/trails";
 import { LAKE, LAKE_TERMINAL, PIER, inLake, onPier } from "./lib/lake";
 import { onPitch } from "./lib/pitch";
+import { TRACK, onTrack } from "./lib/track";
 
 /*
  * Where the town, the signs and the characters go. Everything is placed
@@ -225,6 +226,16 @@ const placeNpcs = (stations: Station[]): Npc[] => {
 		{ kind: "chat", a: at(146, -1, 6.2), count: 3, tint: "", seed: 1.3 },
 		{ kind: "pet", a: at(178, 1, 6.4), tint: "#7dd3c0", seed: 7, gear: ["antenna"] },
 		{ kind: "drone", a: at(160, 1, 16), tint: "#cbd5e1", seed: 5 },
+		// The rover track: a marshal by the start line, a pit crew in the infield
+		{
+			kind: "waver",
+			a: { x: TRACK.x + TRACK.startX - 1.5, z: TRACK.z + TRACK.radius + TRACK.halfWidth + 2.2 },
+			face: Math.PI,
+			tint: "#fbbf24",
+			seed: 13,
+			gear: ["helmet"],
+		},
+		{ kind: "chat", a: { x: TRACK.x - 3, z: TRACK.z + TRACK.radius - TRACK.halfWidth - 4.5 }, count: 3, tint: "", seed: 4.7, extra: true },
 		// Up the valley
 		{ kind: "walker", a: at(64, -1, 5.2), b: at(44, -1, 5.2), tint: "#c4b5fd", seed: 8, gear: ["lantern"], scale: 0.92, extra: true },
 		{ kind: "walker", a: at(28, 1, 5.4), b: at(6, 1, 5.4), tint: "#8b9bc0", seed: 4, gear: ["visor"] },
@@ -425,6 +436,7 @@ const build = (segments: number) => {
 		inLake(x, z, 0.8) ||
 		onPier(x, z, 0.4) ||
 		onPitch(x, z, 1) ||
+		onTrack(x, z, 0.8) ||
 		// The AI core's plaza
 		Math.hypot(x - CLEARINGS.core.x, z - CLEARINGS.core.z) < 14.3 || clearings.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r);
 

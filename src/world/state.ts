@@ -7,6 +7,7 @@ import { create } from "zustand";
 
 const DAY_KEY = "worldTime";
 const SOUND_KEY = "worldSound";
+const BEST_LAP_KEY = "trackBestLap";
 
 /** Data fragments hidden in the world (layout.ts places them) */
 export const FRAGMENT_COUNT = 10;
@@ -54,6 +55,19 @@ interface WorldState {
 	goals: number;
 	scoreGoal: () => void;
 
+	/** Rover track: the explorer is on it, and the lap clock (performance.now() ms, null when stopped) */
+	onTrack: boolean;
+	setOnTrack: (on: boolean) => void;
+	lapStart: number | null;
+	startLap: (now: number) => void;
+	stopLap: () => void;
+	/** Times in seconds; the best one is kept between visits */
+	lastLap: number | null;
+	bestLap: number | null;
+	/** Completed laps this visit (each one shows a toast) */
+	laps: number;
+	finishLap: (now: number) => void;
+
 	/** Map view: the camera rises over the whole range, controls pause */
 	overview: boolean;
 	setOverview: (overview: boolean) => void;
@@ -99,6 +113,27 @@ export const useWorld = create<WorldState>((set) => ({
 
 	goals: 0,
 	scoreGoal: () => set((s) => ({ goals: s.goals + 1 })),
+
+	onTrack: false,
+	setOnTrack: (onTrack) => set((s) => (s.onTrack === onTrack ? s : { onTrack })),
+	lapStart: null,
+	startLap: (now) => set({ lapStart: now }),
+	stopLap: () => set((s) => (s.lapStart === null ? s : { lapStart: null })),
+	lastLap: null,
+	bestLap: (() => {
+		const v = typeof localStorage === "undefined" ? NaN : Number(localStorage.getItem(BEST_LAP_KEY));
+		return Number.isFinite(v) && v > 0 ? v : null;
+	})(),
+	laps: 0,
+	// The clock goes straight on into the next lap
+	finishLap: (now) =>
+		set((s) => {
+			if (s.lapStart === null) return { lapStart: now };
+			const time = (now - s.lapStart) / 1000;
+			const best = s.bestLap === null || time < s.bestLap;
+			if (best) localStorage.setItem(BEST_LAP_KEY, time.toFixed(3));
+			return { lapStart: now, lastLap: time, bestLap: best ? time : s.bestLap, laps: s.laps + 1 };
+		}),
 
 	overview: false,
 	// Opening the map closes any terminal: the camera goes straight up from its shot

@@ -450,11 +450,33 @@ const goalSound = () =>
 		flutter.start();
 	});
 
+/** Crossing the start line: the clock is running (a race-light "go" blip) */
+const lapGo = () =>
+	render(0.8, (ctx, out) => {
+		const wet = echo(ctx, out, 0.09, 0.25);
+		tone(ctx, wet, "square", 880, 0, 0.09, 0.035);
+		tone(ctx, wet, "square", 1760, 0.12, 0.28, 0.04);
+		tone(ctx, wet, "sine", 1760, 0.12, 0.4, 0.06);
+	});
+
+/** A lap completed: ding-ding on the line */
+const lapDone = () =>
+	render(1.6, (ctx, out) => {
+		const wet = echo(ctx, out, 0.12, 0.35);
+		[
+			[1174.66, 0],
+			[1567.98, 0.14],
+		].forEach(([f, at]) => {
+			tone(ctx, wet, "triangle", f, at, 0.6, 0.12);
+			tone(ctx, wet, "sine", f * 2, at, 0.35, 0.04);
+		});
+	});
+
 export type GreetName = "greet0" | "greet1" | "greet2" | "greet3";
-export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine" | "pickup" | "fanfare" | "goal" | GreetName;
+export type SoundName = "night" | "day" | "unlock" | "open" | "close" | "chime" | "engine" | "pickup" | "fanfare" | "goal" | "lapGo" | "lap" | GreetName;
 
 export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
-	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl, pickupUrl, fanfareUrl, greets, goalUrl] = await Promise.all([
+	const [night, day, unlockUrl, open, close, chimeUrl, engineUrl, pickupUrl, fanfareUrl, greets, goalUrl, lapGoUrl, lapUrl] = await Promise.all([
 		nightAmbient(),
 		dayAmbient(),
 		unlock(),
@@ -466,6 +488,8 @@ export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
 		fanfare(),
 		greetings(),
 		goalSound(),
+		lapGo(),
+		lapDone(),
 	]);
 	return {
 		night,
@@ -478,6 +502,8 @@ export const synthesizeAll = async (): Promise<Record<SoundName, string>> => {
 		pickup: pickupUrl,
 		fanfare: fanfareUrl,
 		goal: goalUrl,
+		lapGo: lapGoUrl,
+		lap: lapUrl,
 		greet0: greets[0],
 		greet1: greets[1],
 		greet2: greets[2],

@@ -1224,3 +1224,79 @@
   font-size: 30px;
   letter-spacing: 0.06em;
 }
+
+/* Rover track: the lap clock, under the top-left counters */
+.world-lap {
+  position: fixed;
+  top: 66px;
+  left: 20px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 190px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  background: rgba(5, 10, 20, 0.66);
+  backdrop-filter: blur(8px);
+  color: #cbd5e1;
+  pointer-events: none;
+  animation: world-lap-in 0.25s ease;
+}
+
+.world-lap-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.world-lap-row--small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.world-lap-icon {
+  color: #22d3ee;
+  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.7));
+}
+
+.world-lap-label {
+  color: #67e8f9;
+  font: 600 11px/1 Consolas, Menlo, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.world-lap strong {
+  margin-left: auto;
+  color: #f0fdff;
+  font: 700 13px/1 Consolas, Menlo, monospace;
+}
+
+.world-lap strong.world-lap-time {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.world-lap-go {
+  max-width: 240px;
+  color: #e2e8f0;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+@keyframes world-lap-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .world-lap {
+    top: calc(max(10px, env(safe-area-inset-top)) + 96px);
+    left: 10px;
+    min-width: 160px;
+    padding: 8px 12px;
+  }
+}

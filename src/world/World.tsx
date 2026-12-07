@@ -14,6 +14,7 @@ import { detectQuality, hasWebGL } from "./lib/quality";
 import { JOYSTICK_ID, JUMP_BUTTON_ID, KEYBOARD_MAP } from "./controls";
 import HoloTerminal, { useTerminalKeys } from "./HoloTerminal";
 import VoiceCaption from "./audio/VoiceCaption";
+import LapPanel from "./LapPanel";
 import { FRAGMENT_COUNT, useWorld } from "./state";
 import { zoneSummary } from "./zoneInfo";
 import { STATION_ZONES } from "./layout";
@@ -313,6 +314,8 @@ const World: React.FC = () => {
 					<strong>{ui.world.pitch.goal}</strong>
 				</div>
 			)}
+
+			{webgl && <LapPanel driving={driving} />}
 
 			<HoloTerminal />
 			{webgl && <VoiceCaption />}

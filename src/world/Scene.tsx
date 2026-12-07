@@ -21,6 +21,7 @@ import SoundDirector from "./audio/SoundDirector";
 import VoiceDirector from "./audio/VoiceDirector";
 import Fragments from "./Fragments";
 import Pitch from "./Pitch";
+import Track from "./Track";
 import Path from "./Path";
 import Trails from "./Trails";
 import Lake, { LakeSolids } from "./Lake";
@@ -263,6 +264,7 @@ const Scene: React.FC<SceneProps> = ({ quality, explorer, effects }) => {
 				<LakeSolids surface={layout.surface} />
 				<CoreSolids surface={layout.surface} />
 				<Pitch follow={follow} driving={explorer === "rover"} />
+				<Track follow={follow} driving={explorer === "rover"} />
 
 				<PhysicsStepper />
 			</Physics>

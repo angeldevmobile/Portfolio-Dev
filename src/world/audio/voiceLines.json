@@ -66,5 +66,9 @@
 		"speak": {
 			"es": "Gol. El fútbol es uno de mis pasatiempos favoritos."
 		}
+	},
+	"track": {
+		"es": "La pista del rover. Cruza la línea de meta y bate tu mejor tiempo.",
+		"en": "The rover track. Cross the finish line and beat your best time."
 	}
 }

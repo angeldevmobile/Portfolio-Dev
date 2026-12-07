@@ -156,6 +156,7 @@ const en = {
 		fragmentFound: "Data fragment",
 		goldUnlocked: "Golden robot unlocked!",
 		pitch: { goals: "Goals", goal: "Goal!" },
+		track: { lap: "Lap", best: "Best", last: "Last", newBest: "New best lap!", lapDone: "Lap", onFoot: "Hop in the rover to time a lap", go: "Cross the line to start" },
 		terminal: {
 			online: "online",
 			close: "Close terminal",
@@ -219,6 +220,7 @@ const en = {
 			west: "West trail",
 			lakeRing: "Lake circuit",
 			pitch: "Football pitch",
+			track: "Rover track",
 			orion: "Orion",
 			town: "Town",
 			soon: "coming soon",
@@ -393,6 +395,7 @@ const es: typeof en = {
 		fragmentFound: "Fragmento de datos",
 		goldUnlocked: "¡Robot dorado desbloqueado!",
 		pitch: { goals: "Goles", goal: "¡Gol!" },
+		track: { lap: "Vuelta", best: "Mejor", last: "Última", newBest: "¡Nueva mejor vuelta!", lapDone: "Vuelta", onFoot: "Sube al rover para cronometrar una vuelta", go: "Cruza la línea para empezar" },
 		terminal: {
 			online: "en línea",
 			close: "Cerrar terminal",
@@ -456,6 +459,7 @@ const es: typeof en = {
 			west: "Sendero del oeste",
 			lakeRing: "Circuito del lago",
 			pitch: "Cancha de fútbol",
+			track: "Pista del rover",
 			orion: "Orion",
 			town: "Pueblo",
 			soon: "próximamente",

@@ -8,7 +8,7 @@ import { synthesizeAll, type GreetName, type SoundName } from "./synth";
  */
 
 const LOOPS: SoundName[] = ["night", "day", "engine"];
-const ONE_SHOT_VOLUME: Partial<Record<SoundName, number>> = { unlock: 0.7, open: 0.5, close: 0.4, chime: 0.55, pickup: 0.6, fanfare: 0.7, goal: 0.75 };
+const ONE_SHOT_VOLUME: Partial<Record<SoundName, number>> = { unlock: 0.7, open: 0.5, close: 0.4, chime: 0.55, pickup: 0.6, fanfare: 0.7, goal: 0.75, lapGo: 0.5, lap: 0.6 };
 
 let howls: Partial<Record<SoundName, Howl>> = {};
 let urls: string[] = [];

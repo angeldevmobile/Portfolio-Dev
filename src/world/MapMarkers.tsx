@@ -10,7 +10,7 @@ import { heightAt, zonePeaks } from "./lib/terrain";
 import { CLEARINGS, TRAILS, type ClearingId } from "./lib/trails";
 
 /** Destinations already standing (the rest say "coming soon" on the map) */
-const BUILT: ClearingId[] = ["lake", "core"];
+const BUILT: ClearingId[] = ["lake", "core", "track"];
 import { useWorld } from "./state";
 import { zoneSummary } from "./zoneInfo";
 import { SparkIcon } from "./icons";
