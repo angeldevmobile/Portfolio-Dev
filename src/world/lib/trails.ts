@@ -53,8 +53,8 @@ interface RingDef {
 type TrailDef = PathDef | RingDef;
 
 const DEFS: TrailDef[] = [
-	// West through the pass between Blake and Orion Playground, to the commits garden
-	{ id: "garden", junctionZ: -92, side: -1, via: [[-42, -92.5], [-80, -94], [-110, -97], [-128, -99.5]], to: "garden" },
+	// West through the pass between Blake and Orion Playground, to the commits garden: across its clearing, up to the board
+	{ id: "garden", junctionZ: -92, side: -1, via: [[-42, -92.5], [-80, -94], [-110, -97], [-128, -99.6], [-140, -100]], to: "garden" },
 	// From the head of the valley, zigzagging up the hill behind the town to the lookout
 	{ id: "lookout", junctionZ: 199, side: -1, via: LOOKOUT_VIA, to: "lookout" },
 	// East from the town, between the kiosk and the first house, out to the rover track

@@ -20,8 +20,8 @@ type Day = [week: number, weekday: number, level: number, count: number];
 const DAYS = data.days as Day[];
 
 const HEIGHT = [0.06, 0.5, 1, 1.6, 2.4];
-const COLOR = ["#1b2440", "#0e4f5f", "#0f7a72", "#17b9a8", "#62f0dc"];
-const GLOW = [0, 0.25, 0.45, 0.7, 1];
+/** Empty days a dim slate, then teal to bright aqua: readable at night and by day */
+const COLOR = ["#334166", "#0f8f84", "#14c4b0", "#3ee6d2", "#9ffcef"];
 const SIZE = 0.62;
 /** Seconds for the sprouting wave to sweep the whole year */
 const SWEEP = 3.2;
@@ -35,9 +35,10 @@ const crystalGeo = new THREE.OctahedronGeometry(0.22, 0);
 const makeBlockMaterial = () => {
 	const mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.1, flatShading: true });
 	mat.onBeforeCompile = (shader) => {
+		// USE_INSTANCING_COLOR only reaches the vertex shader; the fragment side sees USE_COLOR
 		shader.fragmentShader = shader.fragmentShader.replace(
 			"#include <emissivemap_fragment>",
-			"#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\n\ttotalEmissiveRadiance += vColor.rgb * 1.8;\n#endif",
+			"#include <emissivemap_fragment>\n#ifdef USE_COLOR\n\ttotalEmissiveRadiance += vColor.rgb * 0.55;\n#endif",
 		);
 	};
 	return mat;
@@ -75,7 +76,8 @@ const Blocks: React.FC<{ follow: React.RefObject<Followable | null> }> = ({ foll
 		if (!mesh) return;
 		const col = new THREE.Color();
 		placed.forEach((d, i) => {
-			col.set(COLOR[d.level]).multiplyScalar(0.4 + GLOW[d.level]);
+			// The instance colour drives both the surface and the glow
+			col.set(COLOR[d.level]);
 			mesh.setColorAt(i, col);
 		});
 		if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
