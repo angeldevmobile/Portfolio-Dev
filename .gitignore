@@ -30,3 +30,6 @@ yarn-error.log*
 
 # Raw TTS audio cached by scripts/generate-voice.mjs
 scripts/.voice-cache/
+
+# Notas locales
+docs/
