@@ -64,26 +64,33 @@ const WorldLoader: React.FC<Props> = ({ ready = false, onEnter, leaving = false 
 			</svg>
 
 			<div className="world-loader-card">
-				<p className="world-loader-kicker">{t.kicker}</p>
-				<h1 id="world-loader-title">{t.title}</h1>
-				<p className="world-loader-sub">{t.subtitle}</p>
+				<header className="world-loader-head">
+					<p className="world-loader-kicker">{t.kicker}</p>
+					<h1 id="world-loader-title">{t.title}</h1>
+					<p className="world-loader-sub">{t.subtitle}</p>
+				</header>
 
-				<div ref={bar} className="world-loader-bar" role="progressbar" aria-label={t.progress} aria-valuemin={0} aria-valuemax={100}>
-					<span ref={fill} />
+				<div className="world-loader-progress">
+					<div ref={bar} className="world-loader-bar" role="progressbar" aria-label={t.progress} aria-valuemin={0} aria-valuemax={100}>
+						<span ref={fill} />
+					</div>
+					<p className={`world-loader-step${ready ? " is-ready" : ""}`} aria-live="polite">
+						{step}
+					</p>
 				</div>
-				<p className="world-loader-step" aria-live="polite">
-					{step}
-				</p>
 
 				<button type="button" className="world-loader-enter" onClick={onEnter} disabled={!ready} autoFocus={ready}>
 					{ready ? t.enter : t.wait}
 				</button>
-				<p className="world-loader-sound">
-					<FaHeadphones aria-hidden /> {t.sound}
-				</p>
-				<Link to="/simple" className="world-loader-simple">
-					{ui.world.viewSimple} <FaArrowRight aria-hidden />
-				</Link>
+				<div className="world-loader-foot">
+					<span className="world-loader-sound">
+						<FaHeadphones aria-hidden /> {t.sound}
+					</span>
+					<span className="world-loader-dot" aria-hidden />
+					<Link to="/simple" className="world-loader-simple">
+						{ui.world.viewSimple} <FaArrowRight aria-hidden />
+					</Link>
+				</div>
 			</div>
 		</div>
 	);
